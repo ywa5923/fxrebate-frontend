@@ -1,12 +1,9 @@
 'use server';
 
-
 import { BASE_URL } from '@/constants';
 import logger from './logger';
 import { MagicLinkAuthResponse, AuthUserResponse, BrokerInfoResponse } from '@/types';
-
 import { BrokerInfo,AuthUser, AuthUserSchema } from '@/app/schemas/auth-schema';
-
 
 /**
  * Authenticate user with magic link token
@@ -68,18 +65,18 @@ export async function authenticateWithMagicLink(token: string): Promise<{
       }
     });
 
-    let user = responseData.data.user;
+   const user = responseData.data.user;
 
 
     let redirectTo: string = '#'; // Default fallback
     console.log("user permissions", user.permissions);
-    if (user.user_type === 'platform_user' && user.permissions?.some(p => p.type === 'super-admin' && p.action === 'manage')) {
+    if (user.user_type === 'platform_user' && user.permissions?.some((p: AuthUser['permissions'][number]) => p.type === 'super-admin' && p.action === 'manage')) {
       redirectTo = '/en/control-panel/super-manager';
 
     } else if (user.user_type === 'platform_user') {
       redirectTo = '/en/control-panel/platform-manager';
     } else if (user.user_type === 'team_user') {
-      let brokerContext = responseData.data?.broker_context || null;
+      const brokerContext = responseData.data?.broker_context || null;
       if (brokerContext?.broker_id) {
         redirectTo = `/en/control-panel/${brokerContext.broker_id}/broker-profile/1/general-information`;
       } else {
@@ -225,7 +222,7 @@ export async function getLoggedInUserData(): Promise<AuthUser> {
         'Authorization': `Bearer ${bearerToken}`,
       },
       cache: 'no-store',
-     
+
     });
 
     // Check HTTP response
@@ -299,7 +296,7 @@ export async function isSuperAdmin(): Promise<boolean> {
   const user = await isAuthenticated();
   if (!user) return false;
   if(user != null && user.role === 'super-admin' && user.user_type === 'platform_user'){
-   
+
     return user?.permissions?.some(p =>
       p.type === 'super-admin' && p.action === 'manage'
     ) || false;
@@ -316,7 +313,7 @@ export async function isSuperAdmin(): Promise<boolean> {
 /**
  * Ok
  * @param brokerId - The ID of the broker to get info for
- * @returns 
+ * @returns
  */
 export async function getBrokerInfo(brokerId: number): Promise<BrokerInfo> {
   const log = logger.child('lib/auth-actions/getBrokerInfo');
@@ -349,7 +346,7 @@ export async function getBrokerInfo(brokerId: number): Promise<BrokerInfo> {
       throw new Error(data.message || 'API request failed');
     }
     log.debug("Broker info fetched successfully", { data: data.data });
-   
+
    return data.data;
 
   } catch (err) {
@@ -382,7 +379,8 @@ export async function requestMagicLink(email: string): Promise<{ success: boolea
       next: { revalidate: 0 },
     });
 
-    let data: any = {};
+    let data: { message?: string; errors?: Record<string, string[] | string> } = {};
+
     let responseText = '';
     try {
       responseText = await response.text();
@@ -397,7 +395,7 @@ export async function requestMagicLink(email: string): Promise<{ success: boolea
       let message = data?.message || `HTTP error: ${response.status}`;
       if (data?.errors) {
         const validationErrors = Object.entries(data.errors)
-          .map(([field, errors]: [string, any]) => `${field}: ${Array.isArray(errors) ? errors.join(', ') : errors}`)
+          .map(([field, errors]) => `${field}: ${Array.isArray(errors) ? errors.join(', ') : errors}`)
           .join('; ');
         message += ` - ${validationErrors}`;
       }
@@ -436,4 +434,3 @@ export async function requestMagicLink(email: string): Promise<{ success: boolea
 //       ]
 //   }
 // }
-

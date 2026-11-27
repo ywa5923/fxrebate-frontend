@@ -166,7 +166,7 @@ function InfoAccordionItem({
       value={value}
       className="overflow-hidden rounded-xl border border-[#0c110f]/10 bg-[#f8f9f8] px-5 last:border-b dark:border-white/10 dark:bg-[#151918]"
     >
-      <AccordionTrigger className="py-5 text-left text-base font-semibold tracking-tight hover:no-underline sm:text-lg [&>svg]:size-5">
+      <AccordionTrigger className="py-2 text-left text-[13px] font-semibold tracking-tight hover:no-underline sm:text-sm [&>svg]:size-4">
         {title}
       </AccordionTrigger>
       <AccordionContent className="pb-5">

@@ -52,7 +52,9 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "10mb",
     },
   },
-  output: "standalone",
+  output: process.env.VINEXT_BUILD === "true"
+    ? undefined
+    : "standalone",
   async rewrites() {
     return [
       // {

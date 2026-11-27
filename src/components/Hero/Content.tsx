@@ -9,14 +9,19 @@ import { Tag } from '../ui/Tag';
 import { Button } from '../ui/MButton';
 import { VideoDialog } from '../ui/VideoDialog';
 import InViewContainer from '../InViewContainer';
-
+import { useEffect, useState } from 'react'
 import { useTranslation } from '@/providers/translations';
 
-const Lottie = dynamic(() => import('lottie-react'), { ssr: false });
-//const lottieDarkAnimation = { ...(await import('../../../public/assets/lottie/FX-Hero-dark-graphic.json')) };
-//const lottieLightAnimation = { ...(await import('../../../public/assets/lottie/FX-Hero-light-graphic.json')) };
-const lottieDarkAnimation = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL}/assets/lottie/FX-Hero-dark-graphic.json`).then(res => res.json());
-const lottieLightAnimation = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL}/assets/lottie/FX-Hero-light-graphic.json`).then(res => res.json());
+//const Lottie = dynamic(() => import('lottie-react'), { ssr: false });
+//added now for vitex
+const Lottie = dynamic(
+    () => import('lottie-react').then(mod => mod.default),
+    { ssr: false }
+);
+
+//const lottieDarkAnimation = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL}/assets/lottie/FX-Hero-dark-graphic.json`).then(res => res.json());
+//const lottieLightAnimation = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL}/assets/lottie/FX-Hero-light-graphic.json`).then(res => res.json());
+
 
 const HERO_TAGS = [
     {
@@ -41,7 +46,37 @@ export const Content = () => {
     const mounted = useMounted();
     const { t } = useTranslation();
 
-    if (!mounted) return null;
+    const [animationData, setAnimationData] = useState<object | null>(null);
+
+    useEffect(() => {
+        if (!mounted || !resolvedTheme) return;
+
+        const controller = new AbortController();
+
+        const theme = resolvedTheme === 'dark' ? 'dark' : 'light';
+
+        fetch(`/assets/lottie/FX-Hero-${theme}-graphic.json`, {
+            signal: controller.signal,
+        })
+            .then(res => {
+                if (!res.ok) {
+                    throw new Error(`HTTP ${res.status}`);
+                }
+
+                return res.json();
+            })
+            .then(setAnimationData)
+            .catch(error => {
+                if (error.name !== 'AbortError') {
+                    console.error(error);
+                }
+            });
+
+        return () => controller.abort();
+    }, [mounted, resolvedTheme]);
+
+  if (!mounted) return null;
+
 
     return (
         <InViewContainer
@@ -117,12 +152,10 @@ export const Content = () => {
                         />
 
                         <div className="lottie-animation absolute block xs:hidden -top-[70px] left-1/2 -translate-x-1/2 -translate-y-1/2 -z-50 w-full h-auto">
-                            {mounted && (
+                            {mounted &&  animationData && (
                                 <Lottie
                                     className="h-full w-full"
-                                    animationData={
-                                        resolvedTheme === 'dark' ? lottieDarkAnimation : lottieLightAnimation
-                                    }
+                                    animationData={animationData}
                                     loop={false}
                                 />
                             )}
@@ -130,10 +163,10 @@ export const Content = () => {
                     </motion.div>
                 </div>
                 <div className="lottie-animation absolute -bottom-2 xxs:-bottom-5 hidden xs:block lg:-bottom-7 xl:-bottom-12 left-0 -z-50 w-full h-auto">
-                    {mounted && (
+                    {mounted &&  animationData && (
                         <Lottie
                             className="h-full w-full"
-                            animationData={resolvedTheme === 'dark' ? lottieDarkAnimation : lottieLightAnimation}
+                            animationData={animationData}
                             loop={false}
                         />
                     )}

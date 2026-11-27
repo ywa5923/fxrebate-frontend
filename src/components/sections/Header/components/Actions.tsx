@@ -11,7 +11,7 @@ export const Actions = () => {
     return (
         <div className="max-w-[380px] w-full mx-auto lg:w-auto lg:max-w-auto flex flex-col lg:flex-row items-center gap-3 mt-12 px-6 lg:px-0 lg:mt-0">
             <Link
-                href="#"
+                href="/en/login"
                 className="w-full lg:w-auto bg-transparent border border-black/25 dark:border-white/25 text-black dark:text-white text-center font-medium px-[24px] py-[6px] rounded-sm transition-all duration-300 hover:bg-black/10 dark:hover:bg-white/10">
                 {t('login')}
             </Link>

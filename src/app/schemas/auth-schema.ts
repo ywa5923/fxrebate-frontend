@@ -44,4 +44,3 @@ export const AuthUserSchema = z.object({
     broker_context: BrokerContextSchema.optional(),
   });
 export type AuthUser = z.infer<typeof AuthUserSchema>;
-

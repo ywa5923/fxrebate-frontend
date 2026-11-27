@@ -32,7 +32,7 @@ The response provides the broker rows, `table_columns_config`, `table_default_co
 - URL columns with `show_more_btn: true` preview the first link within 220px. Show more reveals all links and their full labels when the first label overflows or additional links exist. Show less restores the preview; links remain clickable in both states.
 - Other cells use the backend `type` (`image`, `rating`, or text) to choose their renderer.
 - Search matches all broker fields before local sorting and pagination, including hidden columns and lists. Filter changes use the shared `FilterPanel` and its `filters_config`.
-- Pages contain 10 rows. The table and pagination controls use the same page index, clamped to the filtered result count. Invalid or out-of-range URL pages are replaced with a valid page. Automatic TanStack page resets are disabled; submitting search, changing sorting, and applying server filters reset the page explicitly. Column visibility changes preserve the page.
+
 
 ## URL state
 

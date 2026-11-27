@@ -5,6 +5,8 @@ import type {
   BrokerInfoResponse,
   MagicLinkAuthResponse,
 } from '@/types';
+import { cookies } from 'next/headers';
+import { cache } from 'react';
 
 import logger from './logger';
 
@@ -77,7 +79,7 @@ export async function authenticateWithMagicLink(
     if (
       user.user_type === 'platform_user' &&
       user.permissions?.some(
-        (permission) =>
+        (permission: AuthUser['permissions'][number]) =>
           permission.type === 'super-admin' &&
           permission.action === 'manage',
       )

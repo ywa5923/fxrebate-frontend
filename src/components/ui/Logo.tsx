@@ -12,7 +12,7 @@ export const Logo = () => {
   if (!mounted) return null;
 
   return (
-    <Link href="/" className="pl-6 lg:pl-0 relative z-50">
+    <Link href="/en" className="pl-6 lg:pl-0 relative z-50">
       {resolvedTheme === "light" ? (
         <Image src="/assets/darkFxRebate-logo.svg" alt="logo" className='max-w-40 sm:max-w-fit object-cover' width={200} height={40} loading='lazy' />
       ) : (
