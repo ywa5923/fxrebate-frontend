@@ -11,6 +11,7 @@ import { navItems } from '@/lib/content'
 import { useMounted } from '@/lib/hooks'
 import { cn } from '@/lib/utils'
 import { ForexBrokersMenu } from './ForexBrokersMenu'
+import { NewsletterMenuItem } from './NewsletterMenuItem'
 export const MobileMenuBar = ({ onNavigate }: { onNavigate?: () => void }) => {
   const { t } = useTranslation("navbar");
   const [selectedSubMenu, setSelectedSubMenu] = useState<number | string | null>(null);
@@ -85,7 +86,13 @@ export const MobileMenuBar = ({ onNavigate }: { onNavigate?: () => void }) => {
                       {selectedSubItem === subItem.id && (
                         <div className="w-full flex flex-col items-center justify-center gap-3 mt-2 bg-white-400 dark:bg-white/5 py-5">
                           {subItem.linksList.map((link) => (
-                            link.linksList ? (
+                            link.action === 'newsletter' ? (
+                              <NewsletterMenuItem
+                                key={link.id}
+                                label={t(link.name)}
+                                className="min-h-11 text-base font-medium text-black/80 dark:text-white/80"
+                              />
+                            ) : link.linksList ? (
                               <div key={link.id} className="flex w-full flex-col items-center">
                                 <button type="button" onClick={() => setSelectedLinkSubMenu(selectedLinkSubMenu === link.id ? null : link.id)} className="flex min-h-11 items-center gap-2 text-base font-medium text-black/80 dark:text-white/80">
                                   {t(link.name)}<IoIosArrowDown className={cn("text-lg transition-transform", selectedLinkSubMenu === link.id && "rotate-180")} />

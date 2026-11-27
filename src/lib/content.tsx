@@ -24,6 +24,7 @@ type NavItem = {
             name: string;
             href?: string;
             external?: boolean;
+            action?: 'newsletter';
             brokerList?: "broker" | "crypto" | "prop_firm";
             linksList?: { id: string; name: string; href: string; external?: boolean }[];
         }[];
@@ -32,125 +33,128 @@ type NavItem = {
 
 export const navItems: NavItem[] = [
     {
-        id: 1,
+        id: 'home',
         name: 'home',
         href: '/',
         lightIcon: '/assets/icons/homeIcon-light.svg',
         darkIcon: '/assets/icons/homeIcon-dark.svg',
     },
     {
-        id: generateRandomId(),
-        name: 'brokers',
+        id: 'rebates',
+        name: 'rebates',
         subItems: [
             {
-                id: 'find-compare',
-                name: 'find_compare',
+                id: 'forex-broker-rebates',
+                name: 'forex_broker_rebates',
                 linksList: [
                     { id: 'all-forex-brokers', name: 'all_forex_brokers', brokerList: 'broker' },
-                    { id: 'compare-forex-brokers', name: 'compare_forex_brokers', href: '/forex-brokers/compare' },
-                ],
-            },
-            {
-                id: 'rebates-offers',
-                name: 'rebates_offers',
-                linksList: [
                     {
-                        id: 'forex-broker-rebates',
-                        name: 'forex_broker_rebates',
+                        id: 'view-all-forex-broker-rebates',
+                        name: 'view_all_forex_broker_rebates',
                         href: '/forex-brokers/forex-rebates?broker_type=broker',
                     },
-                    { id: 'broker-promotions', name: 'broker_promotions', href: '#' },
-                    { id: 'broker-contests', name: 'broker_contests', href: '#' },
                 ],
             },
             {
-                id: 'research-guides',
-                name: 'research_guides',
+                id: 'crypto-exchange-rebates',
+                name: 'crypto_exchange_rebates',
                 linksList: [
+                    { id: 'all-crypto-exchanges', name: 'all_crypto_exchanges', brokerList: 'crypto' },
+                    {
+                        id: 'view-all-crypto-exchange-rebates',
+                        name: 'view_all_crypto_exchange_rebates',
+                        href: '/forex-brokers/forex-rebates?broker_type=crypto',
+                    },
+                ],
+            },
+            {
+                id: 'prop-firm-rebates',
+                name: 'prop_firm_rebates',
+                linksList: [
+                    { id: 'all-prop-firms', name: 'all_prop_firms', brokerList: 'prop_firm' },
+                    {
+                        id: 'view-all-prop-firm-rebates',
+                        name: 'view_all_prop_firm_rebates',
+                        href: '/forex-brokers/forex-rebates?broker_type=prop_firm',
+                    },
+                ],
+            },
+            { id: 'how-rebates-work', name: 'how_rebates_work', href: '#' },
+            { id: 'rebate-calculator', name: 'rebate_calculator', href: '#' },
+        ],
+    },
+    {
+        id: 'ratings-reviews',
+        name: 'ratings_reviews',
+        subItems: [
+            {
+                id: 'forex-broker-ratings',
+                name: 'forex_brokers',
+                linksList: [
+                    {
+                        id: 'forex-broker-ratings-reviews',
+                        name: 'forex_broker_ratings_reviews',
+                        href: '/forex-brokers/compare?broker_type=broker',
+                    },
                     { id: 'forex-broker-guides', name: 'forex_broker_guides', href: '#' },
                     { id: 'best-forex-brokers-2026', name: 'best_forex_brokers_2026', href: '#' },
                 ],
             },
-        ],
-    },
-    {
-        id: generateRandomId(),
-        name: 'crypto',
-        subItems: [
             {
-                id: 'crypto-find-compare',
-                name: 'find_compare',
+                id: 'crypto-exchange-ratings',
+                name: 'crypto_exchanges',
                 linksList: [
-                    { id: 'all-crypto-exchanges', name: 'all_crypto_exchanges', brokerList: 'crypto' },
-                    { id: 'compare-crypto-exchanges', name: 'compare_crypto_exchanges', href: '/forex-brokers/compare?broker_type=crypto' },
-                ],
-            },
-            {
-                id: 'crypto-rebates-offers',
-                name: 'rebates_offers',
-                linksList: [
-                    { id: 'crypto-exchange-rebates', name: 'crypto_exchange_rebates', href: '/forex-brokers/forex-rebates?broker_type=crypto' },
-                    { id: 'crypto-promotions', name: 'promotions', href: '#' },
-                    { id: 'crypto-contests', name: 'contests', href: '#' },
-                ],
-            },
-            {
-                id: 'crypto-research-guides',
-                name: 'research_guides',
-                linksList: [
+                    {
+                        id: 'crypto-exchange-ratings-reviews',
+                        name: 'crypto_exchange_ratings_reviews',
+                        href: '/forex-brokers/compare?broker_type=crypto',
+                    },
                     { id: 'crypto-exchange-guides', name: 'crypto_exchange_guides', href: '#' },
                     { id: 'best-crypto-exchanges-2026', name: 'best_crypto_exchanges_2026', href: '#' },
                 ],
             },
-        ],
-    },
-    {
-        id: generateRandomId(),
-        name: 'props',
-        subItems: [
             {
-                id: 'prop-firms-find-compare',
-                name: 'find_compare',
+                id: 'prop-firm-ratings',
+                name: 'prop_firms',
                 linksList: [
-                    { id: 'all-prop-firms', name: 'all_prop_firms', brokerList: 'prop_firm' },
-                    { id: 'compare-prop-firms', name: 'compare_prop_firms', href: '/forex-brokers/compare?broker_type=prop_firm' },
-                ],
-            },
-            {
-                id: 'prop-firms-rebates-offers',
-                name: 'rebates_offers',
-                linksList: [
-                    { id: 'prop-firm-rebates', name: 'prop_firm_rebates', href: '/forex-brokers/forex-rebates?broker_type=prop_firm' },
-                    { id: 'prop-firm-promotions', name: 'promotions', href: '#' },
-                    { id: 'prop-firm-contests', name: 'contests', href: '#' },
-                ],
-            },
-            {
-                id: 'prop-firms-research-guides',
-                name: 'research_guides',
-                linksList: [
+                    {
+                        id: 'prop-firm-ratings-reviews',
+                        name: 'prop_firm_ratings_reviews',
+                        href: '/forex-brokers/compare?broker_type=prop_firm',
+                    },
                     { id: 'prop-firm-guides', name: 'prop_firm_guides', href: '#' },
                     { id: 'best-prop-firms-2026', name: 'best_prop_firms_2026', href: '#' },
                 ],
             },
+            { id: 'submit-a-review', name: 'submit_a_review', href: '/login', localized: true },
         ],
     },
     {
-        id: generateRandomId(),
-        name: 'tools',
+        id: 'promotions-contests',
+        name: 'promotions_contests',
+        subItems: [
+            { id: 'forex-broker-promotions', name: 'forex_broker_promotions', href: '#' },
+            { id: 'forex-broker-contests', name: 'forex_broker_contests', href: '#' },
+            { id: 'crypto-exchange-promotions', name: 'crypto_exchange_promotions', href: '#' },
+            { id: 'crypto-exchange-contests', name: 'crypto_exchange_contests', href: '#' },
+            { id: 'prop-firm-discounts-promotions', name: 'prop_firm_discounts_promotions', href: '#' },
+            { id: 'prop-firm-contests', name: 'prop_firm_contests', href: '#' },
+            { id: 'latest-offers', name: 'latest_offers', href: '#' },
+        ],
+    },
+    {
+        id: 'trading-tools',
+        name: 'trading_tools',
         subItems: [
             {
-                id: 'trading-calculators',
-                name: 'trading_calculators',
+                id: 'cashback-cost-tools',
+                name: 'cashback_and_cost_tools',
                 linksList: [
-                    { id: 'currency-converter', name: 'currency_converter', href: '#' },
-                    { id: 'pip-calculator', name: 'pip_calculator', href: '#' },
-                    { id: 'margin-calculator', name: 'margin_calculator', href: '#' },
-                    { id: 'risk-position-calculator', name: 'risk_position_calculator', href: '#' },
-                    { id: 'pivot-point-calculator', name: 'pivot_point_calculator', href: '#' },
-                    { id: 'fibonacci-calculator', name: 'fibonacci_calculator', href: '#' },
-                    { id: 'profit-loss-calculator', name: 'profit_loss_calculator', href: '#' },
-                    { id: 'swap-calculator', name: 'swap_calculator', href: '#' },
+                    { id: 'rebate-calculator-tools', name: 'rebate_calculator', href: '#' },
+                    { id: 'forex-spread-comparison', name: 'forex_spread_comparison', href: '#' },
+                    { id: 'forex-swap-comparison', name: 'forex_swap_comparison', href: '#' },
+                    { id: 'crypto-exchange-fee-calculator', name: 'crypto_exchange_fee_calculator', href: '#' },
+                    { id: 'prop-firm-challenge-cost-calculator', name: 'prop_firm_challenge_cost_calculator', href: '#' },
                 ],
             },
             {
@@ -158,76 +162,57 @@ export const navItems: NavItem[] = [
                 name: 'market_tools',
                 linksList: [
                     { id: 'economic-calendar', name: 'economic_calendar', href: '#' },
-                    { id: 'brokers-spread-comparison', name: 'brokers_spread_comparison', href: '#' },
-                    { id: 'forex-market-hours', name: 'forex_market_hours', href: '#' },
+                    { id: 'interest-rate-table', name: 'interest_rate_table', href: '#' },
+                    { id: 'market-volatility', name: 'market_volatility', href: '#' },
                     { id: 'market-correlation', name: 'market_correlation', href: '#' },
-                    { id: 'forex-volatility', name: 'forex_volatility', href: '#' },
-                    { id: 'interest-rates', name: 'interest_rates', href: '#' },
+                    { id: 'currency-converter', name: 'currency_converter', href: '#' },
                 ],
             },
             {
-                id: 'fxrebate-tools',
-                name: 'fxrebate_tools',
+                id: 'knowledge-tools',
+                name: 'knowledge_tools',
                 linksList: [
-                    { id: 'broker-comparison-tool', name: 'broker_comparison_tool', href: '#' },
-                    { id: 'trading-cost-calculator', name: 'trading_cost_calculator', href: '#' },
-                    { id: 'rebate-savings-calculator', name: 'rebate_savings_calculator', href: '#' },
+                    { id: 'position-size-calculator', name: 'position_size_calculator', href: '#' },
+                    { id: 'pip-calculator', name: 'pip_calculator', href: '#' },
+                    { id: 'margin-calculator', name: 'margin_calculator', href: '#' },
+                    { id: 'profit-loss-calculator', name: 'profit_loss_calculator', href: '#' },
+                    { id: 'risk-position-calculator', name: 'risk_position_calculator', href: '#' },
+                    { id: 'pivot-point-calculator', name: 'pivot_point_calculator', href: '#' },
+                    { id: 'fibonacci-calculator', name: 'fibonacci_calculator', href: '#' },
                 ],
             },
-            {
-                id: 'featured-tools',
-                name: 'featured',
-                linksList: [
-                    { id: 'forex-rebate-calculator', name: 'forex_rebate_calculator', href: '#' },
-                ],
-            },
+            { id: 'live-charts', name: 'live_charts', href: '#' },
         ],
     },
-    { id: generateRandomId(), name: 'charts', href: '#' },
-    { id: generateRandomId(), name: 'affiliate_program', href: '/#affiliate' },
-    { id: generateRandomId(), name: 'help_center', href: '/help/about' },
     {
-        id: generateRandomId(),
+        id: 'education',
         name: 'education',
         subItems: [
             {
-                id: generateRandomId(),
+                id: 'trading-academy',
                 name: 'trading_academy',
                 linksList: [
-                    { id: generateRandomId(), name: 'learn_forex_trading', href: '#' },
-                    { id: generateRandomId(), name: 'learn_crypto_trading', href: '#' },
-                    { id: generateRandomId(), name: 'learn_prop_trading', href: '#' },
+                    { id: 'learn-forex-trading', name: 'learn_forex_trading', href: '#' },
+                    { id: 'learn-crypto-trading', name: 'learn_crypto_trading', href: '#' },
+                    { id: 'learn-prop-trading', name: 'learn_prop_trading', href: '#' },
                 ],
             },
             {
-                id: generateRandomId(),
+                id: 'understand-the-basics',
                 name: 'understand_the_basics',
                 linksList: [
-                    { id: generateRandomId(), name: 'what_is_a_forex_broker', href: '#' },
-                    { id: generateRandomId(), name: 'what_is_a_crypto_exchange', href: '#' },
-                    { id: generateRandomId(), name: 'what_is_a_prop_firm', href: '#' },
+                    { id: 'what-is-a-forex-broker', name: 'what_is_a_forex_broker', href: '#' },
+                    { id: 'what-is-a-crypto-exchange', name: 'what_is_a_crypto_exchange', href: '#' },
+                    { id: 'what-is-a-prop-firm', name: 'what_is_a_prop_firm', href: '#' },
                 ],
             },
             {
-                id: generateRandomId(),
+                id: 'how-to-choose',
                 name: 'how_to_choose',
                 linksList: [
-                    { id: generateRandomId(), name: 'a_forex_broker', href: '#' },
-                    { id: generateRandomId(), name: 'a_crypto_exchange', href: '#' },
-                    { id: generateRandomId(), name: 'a_prop_firm', href: '#' },
-                ],
-            },
-            {
-                id: generateRandomId(),
-                name: 'reference_resources',
-                linksList: [
-                    {
-                        id: 'financial-regulators',
-                        name: 'financial_regulators',
-                        href: 'https://fxrebate.eu/help/financial-services-authorities',
-                        external: true,
-                    },
-                    { id: 'trading-glossary', name: 'trading_glossary', href: '#' },
+                    { id: 'choose-a-forex-broker', name: 'a_forex_broker', href: '#' },
+                    { id: 'choose-a-crypto-exchange', name: 'a_crypto_exchange', href: '#' },
+                    { id: 'choose-a-prop-firm', name: 'a_prop_firm', href: '#' },
                 ],
             },
         ],
@@ -240,42 +225,30 @@ export const navItems: NavItem[] = [
                 id: 'latest-insights',
                 name: 'latest_insights',
                 linksList: [
-                    { id: 'latest-posts', name: 'latest_posts', href: '/blog' },
-                    { id: 'market-insights', name: 'market_insights', href: '/blog' },
-                    { id: 'trading-strategies', name: 'trading_strategies', href: '/blog' },
+                    { id: 'latest-posts', name: 'latest_posts', href: 'https://blog.fxrebate.eu/', external: true },
+                    { id: 'market-insights', name: 'market_insights', href: 'https://blog.fxrebate.eu/?category=market-insights', external: true },
+                    { id: 'trading-strategies', name: 'trading_strategies', href: 'https://blog.fxrebate.eu/?category=strategies', external: true },
                 ],
             },
             {
                 id: 'fxrebate-updates',
                 name: 'fxrebate_updates',
                 linksList: [
-                    { id: 'fxrebate-news', name: 'fxrebate_news', href: '/blog' },
-                    { id: 'newsletter', name: 'newsletter', href: '/#newsletter' },
+                    { id: 'forex-broker-news', name: 'forex_broker_news', href: 'https://blog.fxrebate.eu/?category=brokers', external: true },
+                    { id: 'crypto-exchanges-news', name: 'crypto_exchanges_news', href: 'https://blog.fxrebate.eu/?category=crypto', external: true },
+                    { id: 'prop-firm-news', name: 'prop_firm_news', href: 'https://blog.fxrebate.eu/?category=prop-firms', external: true },
+                    { id: 'subscribe-newsletter', name: 'subscribe_to_newsletter', action: 'newsletter' },
                 ],
             },
+            { id: 'join-telegram-community', name: 'join_telegram_community', href: 'https://t.me/fxrebateme', external: true },
+            { id: 'affiliate-program', name: 'affiliate_program', href: '/#affiliate', localized: true },
         ],
     },
     {
-        id: 'connect',
-        name: 'connect',
-        subItems: [
-            {
-                id: 'telegram-community',
-                name: 'telegram_community',
-                href: 'https://t.me/fxrebateme',
-                external: true,
-            },
-        ],
-    },
-    {
-        id: generateRandomId(),
+        id: 'support',
         name: 'support',
         subItems: [
-            {
-                id: 'help-center',
-                name: 'help_center',
-                href: '#',
-            },
+            { id: 'help-center', name: 'help_center', href: '#' },
             {
                 id: 'support-faqs',
                 name: 'faqs',
@@ -292,31 +265,22 @@ export const navItems: NavItem[] = [
         ],
     },
     {
-        id: generateRandomId(),
+        id: 'company',
         name: 'company',
         subItems: [
-            { id: 'company-about-us', name: 'about_us', href: '#' },
+            { id: 'about-us', name: 'about_us', href: '#' },
             {
-                id: 'company-legal-documents',
+                id: 'legal-documents',
                 name: 'legal_documents',
                 linksList: [
                     { id: 'terms-of-service', name: 'terms_of_service', href: '#' },
-                    { id: 'affiliate-terms-of-service', name: 'affiliate_terms_of_service', href: '#' },
                     { id: 'privacy-policy', name: 'privacy_policy', href: '#' },
                     { id: 'cookie-policy', name: 'cookie_policy', href: '#' },
+                    { id: 'affiliate-terms-of-service', name: 'affiliate_terms_of_service', href: '#' },
                     { id: 'risk-disclosure', name: 'risk_disclosure', href: '#' },
                 ],
             },
-            {
-                id: 'company-business-information',
-                name: 'business_information',
-                linksList: [
-                    { id: 'how-fxrebate-works', name: 'how_fxrebate_works', href: '#' },
-                    { id: 'rebate-types', name: 'rebate_types', href: '#' },
-                    { id: 'rebate-payments', name: 'rebate_payments', href: '#' },
-                    { id: 'custom-rebate-offers', name: 'custom_rebate_offers', href: '#' },
-                ],
-            },
+            { id: 'careers', name: 'careers', href: '#' },
         ],
     },
 ];

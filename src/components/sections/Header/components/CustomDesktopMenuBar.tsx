@@ -13,6 +13,7 @@ import { navItems } from '@/lib/content'
 import { useMounted, useWindowSize } from '@/lib/hooks'
 import { useTranslation } from "@/providers/translations";
 import { ForexBrokersMenu } from './ForexBrokersMenu';
+import { NewsletterMenuItem } from './NewsletterMenuItem';
 export const CustomDesktopMenuBar = () => {
   const { t } = useTranslation("navbar");
   const { resolvedTheme } = useTheme();
@@ -151,6 +152,15 @@ export const CustomDesktopMenuBar = () => {
                 {t(item.name)}
               </button>
               {openedMenu === item.id && item.subItems && (
+                <Image
+                  src="/assets/icons/brokers-menu-pointer.svg"
+                  alt=""
+                  width={16.4615}
+                  height={13.4685}
+                  className="absolute left-1/2 top-[42.5px] z-[51] -translate-x-1/2"
+                />
+              )}
+              {openedMenu === item.id && item.subItems && (
                 <motion.div
                   initial={{ opacity: 0.5 }}
                   animate={{ opacity: 1 }}
@@ -158,14 +168,11 @@ export const CustomDesktopMenuBar = () => {
                   transition={{ duration: 0.25, type: "tween", ease: "easeInOut" }}
                   className={cn(
                     'hidden lg:block absolute top-14 z-50 w-max min-w-[12rem] rounded-md bg-white-500 dark:bg-dark-gray-100 p-2.5',
-                    item.name === 'brokers' && 'min-w-[214px] bg-[#fff] p-6 text-[#0c110f] shadow-[0_4px_28px_rgba(196,196,196,0.35)] dark:bg-[#222] dark:text-white dark:shadow-[0_4px_28px_rgba(0,0,0,0.44)]',
+                    item.name === 'rebates' && 'min-w-[214px] bg-[#fff] p-6 text-[#0c110f] shadow-[0_4px_28px_rgba(196,196,196,0.35)] dark:bg-[#222] dark:text-white dark:shadow-[0_4px_28px_rgba(0,0,0,0.44)]',
                   )}
                   onClick={(e) => e.stopPropagation()}
                   data-menu-item
                 >
-                  {item.name === 'brokers' && (
-                    <Image src="/assets/icons/brokers-menu-pointer.svg" alt="" width={16.4615} height={13.4685} className="absolute -top-[13.4685px] left-1/2 -translate-x-1/2" />
-                  )}
                   {item.subItems.map((subItem) => (
                     <div key={subItem.id}>
                       {subItem.sectionHeading ? (
@@ -222,6 +229,12 @@ export const CustomDesktopMenuBar = () => {
                                         </div>
                                       )}
                                     </div>
+                                  ) : link.action === 'newsletter' ? (
+                                    <NewsletterMenuItem
+                                      key={link.id}
+                                      label={t(link.name)}
+                                      className="w-full rounded-sm px-2.5 py-1.5 text-left text-sm font-medium hover:bg-green-700 hover:text-white"
+                                    />
                                   ) : link.brokerList ? (
                                     <ForexBrokersMenu
                                       key={link.id}
@@ -299,7 +312,7 @@ export const CustomDesktopMenuBar = () => {
                           onNavigate={handleCloseMenu}
                           className={cn(
                             'w-full flex items-center rounded-sm py-1.5 text-sm outline-none px-2.5 hover:bg-green-700 hover:text-white',
-                            item.name === 'brokers' && 'px-0 py-1 font-medium leading-[19px] dark:text-white/80',
+                            item.name === 'rebates' && 'px-0 py-1 font-medium leading-[19px] dark:text-white/80',
                           )}
                         >
                           {t(subItem.translationKey ?? subItem.name)}
@@ -313,7 +326,7 @@ export const CustomDesktopMenuBar = () => {
                           rel={subItem.external ? 'noopener noreferrer' : ''}
                           className={cn(
                             'w-full flex items-center rounded-sm py-1.5 text-sm outline-none px-2.5 hover:bg-green-700 hover:text-white',
-                            item.name === 'brokers' && 'px-0 py-1 font-medium leading-[19px] dark:text-white/80',
+                            item.name === 'rebates' && 'px-0 py-1 font-medium leading-[19px] dark:text-white/80',
                           )}
                         >
                           {t(subItem.name)}

@@ -19,12 +19,12 @@ type Props = {
 
 type BrokerShortList = ReturnType<typeof useBrokerShortList>;
 
-function BrokerList({ list }: { list: BrokerShortList }) {
+function BrokerList({ list, labelKey }: { list: BrokerShortList; labelKey: string }) {
   const { t } = useTranslation("navbar");
 
   if (list.status === "idle" || list.status === "loading") {
     return (
-      <div role="status" aria-label={t("all_forex_brokers")} aria-busy="true" className="flex min-h-24 items-center justify-center">
+      <div role="status" aria-label={t(labelKey)} aria-busy="true" className="flex min-h-24 items-center justify-center">
         <Loader2 className="size-5 animate-spin text-muted-foreground" aria-hidden="true" />
       </div>
     );
@@ -120,11 +120,11 @@ export function ForexBrokersMenu({ brokerType, open, onOpenChange, mobile = fals
           <div id={panelId} className="mt-3 w-full min-w-0 bg-[#fff] px-6 pt-5 dark:bg-[#222]">
             <div
               role="region"
-              aria-label={t("all_forex_brokers")}
+              aria-label={t(listLabel)}
               tabIndex={0}
               className="max-h-[min(420px,55dvh)] overflow-y-auto overscroll-contain rounded-sm outline-offset-2 [scrollbar-color:#a3a3a3_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-green-600 dark:[scrollbar-color:#737373_transparent]"
             >
-              <BrokerList list={list} />
+              <BrokerList list={list} labelKey={listLabel} />
             </div>
           </div>
         )}
@@ -137,7 +137,7 @@ export function ForexBrokersMenu({ brokerType, open, onOpenChange, mobile = fals
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent
         id={panelId}
-        aria-label={t("all_forex_brokers")}
+        aria-label={t(listLabel)}
         side="right"
         align="start"
         alignOffset={-48}
@@ -156,11 +156,11 @@ export function ForexBrokersMenu({ brokerType, open, onOpenChange, mobile = fals
         <Image src="/assets/icons/brokers-panel-pointer-dark.svg" alt="" width={12} height={8} className="absolute -top-[7px] left-[100px] hidden dark:block" />
         <div
           role="region"
-          aria-label={t("all_forex_brokers")}
+          aria-label={t(listLabel)}
           tabIndex={0}
           className="max-h-[min(500px,calc(var(--radix-popover-content-available-height)-64px))] overflow-y-auto overscroll-contain rounded-sm outline-offset-2 [scrollbar-color:#a3a3a3_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-green-600 dark:[scrollbar-color:#737373_transparent]"
         >
-          <BrokerList list={list} />
+          <BrokerList list={list} labelKey={listLabel} />
         </div>
       </PopoverContent>
     </Popover>
