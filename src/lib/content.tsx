@@ -9,6 +9,7 @@ type NavItem = {
     lightIcon?: string;
     darkIcon?: string;
     external?: boolean;
+    localized?: boolean;
     subItems?: {
         id: number | string;
         name: string;
@@ -241,8 +242,13 @@ export const navItems: NavItem[] = [
                 ],
             },
             { id: 'join-telegram-community', name: 'join_telegram_community', href: 'https://t.me/fxrebateme', external: true },
-            { id: 'affiliate-program', name: 'affiliate_program', href: '/#affiliate', localized: true },
         ],
+    },
+    {
+        id: 'affiliate-program',
+        name: 'affiliate_program',
+        href: '/#affiliate',
+        localized: true,
     },
     {
         id: 'support',
@@ -321,14 +327,14 @@ export const socialItems = [
 export const companyStats = {
     title: 'company_stats_title',
     stats: [
-        { id: generateRandomId(), num: 8, nextSuffix: 'K+', subheading: 'active_clients' },
+        { id: generateRandomId(), num: 10, nextSuffix: 'K+', subheading: 'active_clients' },
         { id: generateRandomId(), num: 20, nextSuffix: '+_years', subheading: 'experience_in_financial_markets' },
-        { id: generateRandomId(), num: 5, prevSuffix: '$', nextSuffix: 'million_+', subheading: 'paid_in_rebates' },
+        { id: generateRandomId(), num: 10, prevSuffix: '$', nextSuffix: 'million_+', subheading: 'paid_in_rebates' },
         {
             id: generateRandomId(),
-            num: 500,
+            num: 1,
             prevSuffix: '$',
-            nextSuffix: 'K+',
+            nextSuffix: 'million_+',
             subheading: 'paid_in_affiliate_commissions',
         },
     ],
@@ -384,6 +390,20 @@ export const ourPaymentMethods = {
             darkIcon: '/assets/payments/Ethereum-light.webp',
         },
         { id: generateRandomId(), name: 'PayPal', href: '#', lightIcon: '/assets/payments/paypal.webp' },
+        {
+            id: generateRandomId(),
+            name: 'Revolut',
+            href: '#',
+            lightIcon: '/assets/payments/revolut-light.svg',
+            darkIcon: '/assets/payments/revolut-dark.svg',
+        },
+        {
+            id: generateRandomId(),
+            name: 'Wise',
+            href: '#',
+            lightIcon: '/assets/payments/wise-light.svg',
+            darkIcon: '/assets/payments/wise-dark.svg',
+        },
         { id: generateRandomId(), name: 'Tether', href: '#', lightIcon: '/assets/payments/Tether-light.webp' },
     ],
 };

@@ -25,10 +25,14 @@ export const MobileMenuBar = ({ onNavigate }: { onNavigate?: () => void }) => {
   const handleSubMenuClick = (id: number | string) => {
     setSelectedSubMenu(prevId => (prevId === id ? null : id));
     setSelectedSubItem(null);
+    setSelectedBrokerList(null);
+    setSelectedLinkSubMenu(null);
   };
 
   const handleSubItemClick = (id: number | string) => {
     setSelectedSubItem(prevId => (prevId === id ? null : id));
+    setSelectedBrokerList(null);
+    setSelectedLinkSubMenu(null);
   };
 
   if (!mounted) return null;
@@ -47,6 +51,19 @@ export const MobileMenuBar = ({ onNavigate }: { onNavigate?: () => void }) => {
                 height={25}
               />
             </Link>
+          ) : item.localized && item.href ? (
+            <LocalizedLink
+              routeKey={item.href}
+              onNavigate={() => {
+                setSelectedSubMenu(null);
+                setSelectedSubItem(null);
+                setSelectedBrokerList(null);
+                onNavigate?.();
+              }}
+              className="text-base font-medium text-black dark:text-white"
+            >
+              {t(item.name)}
+            </LocalizedLink>
           ) : item.href ? (
             <Link
               href={item.href || '#'}

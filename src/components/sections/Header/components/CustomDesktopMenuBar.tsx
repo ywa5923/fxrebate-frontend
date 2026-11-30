@@ -30,21 +30,31 @@ export const CustomDesktopMenuBar = () => {
   const [isSubMenuRepositioned, setIsSubMenuRepositioned] = useState<Record<string | number, boolean>>({});
 
   const handleOpenMenu = (menuId: string | number) => {
-    if (openedMenu !== menuId) setOpenedSubMenu(null);
+    if (openedMenu !== menuId) {
+      setOpenedSubMenu(null);
+      setOpenedBrokerList(null);
+      setOpenedLinkSubMenu(null);
+    }
     setOpenedMenu(menuId);
   }
 
   const handleCloseMenu = () => {
     setOpenedMenu(null);
     setOpenedSubMenu(null);
+    setOpenedBrokerList(null);
+    setOpenedLinkSubMenu(null);
   }
 
   const handleOpenSubMenu = (subMenuId: string | number) => {
     setOpenedSubMenu(subMenuId);
+    setOpenedBrokerList(null);
+    setOpenedLinkSubMenu(null);
   }
 
   const handleCloseSubMenu = () => {
     setOpenedSubMenu(null);
+    setOpenedBrokerList(null);
+    setOpenedLinkSubMenu(null);
   }
 
   useEffect(() => {
@@ -54,12 +64,16 @@ export const CustomDesktopMenuBar = () => {
       if (target instanceof Element && !target.closest('[data-menu-item], [data-menu-button]')) {
         setOpenedMenu(null);
         setOpenedSubMenu(null);
+        setOpenedBrokerList(null);
+        setOpenedLinkSubMenu(null);
       }
     };
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setOpenedMenu(null);
         setOpenedSubMenu(null);
+        setOpenedBrokerList(null);
+        setOpenedLinkSubMenu(null);
       }
     };
 
@@ -132,6 +146,14 @@ export const CustomDesktopMenuBar = () => {
                 height={25}
               />
             </Link>
+          ) : item.localized && item.href ? (
+            <LocalizedLink
+              routeKey={item.href}
+              onNavigate={handleCloseMenu}
+              className="block rounded-sm px-2.5 py-1 transition-colors duration-200 hover:bg-green-700 hover:text-white"
+            >
+              {t(item.name)}
+            </LocalizedLink>
           ) : item.href ? (
             <Link href={item.href || '#'} onMouseEnter={() => handleCloseMenu()}>
               <span className='block hover:text-white hover:bg-green-700 px-2.5 py-1 rounded-sm transition-colors duration-200'>{t(item.name)}</span>
@@ -168,7 +190,7 @@ export const CustomDesktopMenuBar = () => {
                   transition={{ duration: 0.25, type: "tween", ease: "easeInOut" }}
                   className={cn(
                     'hidden lg:block absolute top-14 z-50 w-max min-w-[12rem] rounded-md bg-white-500 dark:bg-dark-gray-100 p-2.5',
-                    item.name === 'rebates' && 'min-w-[214px] bg-[#fff] p-6 text-[#0c110f] shadow-[0_4px_28px_rgba(196,196,196,0.35)] dark:bg-[#222] dark:text-white dark:shadow-[0_4px_28px_rgba(0,0,0,0.44)]',
+                    item.name === 'rebates' && 'min-w-[214px] p-6 text-[#0c110f] shadow-[0_4px_28px_rgba(196,196,196,0.35)] dark:text-white dark:shadow-[0_4px_28px_rgba(0,0,0,0.44)]',
                   )}
                   onClick={(e) => e.stopPropagation()}
                   data-menu-item
@@ -310,10 +332,7 @@ export const CustomDesktopMenuBar = () => {
                         <LocalizedLink
                           routeKey={subItem.href}
                           onNavigate={handleCloseMenu}
-                          className={cn(
-                            'w-full flex items-center rounded-sm py-1.5 text-sm outline-none px-2.5 hover:bg-green-700 hover:text-white',
-                            item.name === 'rebates' && 'px-0 py-1 font-medium leading-[19px] dark:text-white/80',
-                          )}
+                          className="w-full flex items-center rounded-sm py-1.5 px-2.5 text-sm outline-none hover:bg-green-700 hover:text-white"
                         >
                           {t(subItem.translationKey ?? subItem.name)}
                         </LocalizedLink>
@@ -324,10 +343,7 @@ export const CustomDesktopMenuBar = () => {
                           href={subItem.href || '#'}
                           target={subItem.external ? '_blank' : '_self'}
                           rel={subItem.external ? 'noopener noreferrer' : ''}
-                          className={cn(
-                            'w-full flex items-center rounded-sm py-1.5 text-sm outline-none px-2.5 hover:bg-green-700 hover:text-white',
-                            item.name === 'rebates' && 'px-0 py-1 font-medium leading-[19px] dark:text-white/80',
-                          )}
+                          className="w-full flex items-center rounded-sm py-1.5 px-2.5 text-sm outline-none hover:bg-green-700 hover:text-white"
                         >
                           {t(subItem.name)}
                         </Link>
