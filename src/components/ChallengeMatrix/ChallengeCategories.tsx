@@ -69,8 +69,8 @@ function ChallengeCategories({ categories, defaultCategories, brokerId, type, is
   const locale = (params?.locale as string) || "en";
 
    //categories are broker categories, for type=placeholder, the categories are the default categories
- let categoriesNotInBrokerList = defaultCategories?.filter((cat) => !categories.some((c) => c.slug === cat.slug)) ?? [];
-  
+ const categoriesNotInBrokerList = defaultCategories?.filter((cat) => !categories.some((c) => c.slug === cat.slug)) ?? [];
+
   const selectedCategory = categories.find((cat) => cat.id === challengeState.categoryId);
   const selectedStepSlug = selectedCategory?.steps.find((s) => s.id === challengeState.stepId)?.slug;
   const selectedAmountNumber = selectedCategory?.amounts.find((a) => a.id === challengeState.amountId)?.amount??0;
@@ -88,7 +88,7 @@ function ChallengeCategories({ categories, defaultCategories, brokerId, type, is
 
   const handleCategoryClick = (category: ChallengeType) => {
     if (category.id === challengeState.categoryId) return;
-    
+
     setChallengeState({
       categoryId: category.id,
       stepId: category.steps[0]?.id || null,
@@ -98,7 +98,7 @@ function ChallengeCategories({ categories, defaultCategories, brokerId, type, is
 
   const handleStepClick = (step: ChallengeStep) => {
     if (step.id === challengeState.stepId) return;
-    
+
     setChallengeState(prev => ({
       ...prev,
       stepId: step.id,
@@ -164,7 +164,7 @@ function ChallengeCategories({ categories, defaultCategories, brokerId, type, is
   return (
     <div className="flex items-center justify-center px-2 sm:px-4 py-6 sm:py-8">
       <div className="w-full max-w-[1400px]">
-        
+
         {/* Header */}
         <div className="text-center mb-8">
           <h1 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">
@@ -182,21 +182,21 @@ function ChallengeCategories({ categories, defaultCategories, brokerId, type, is
             >
               {isEditingHiddenState ? "Close Edit Mode" : "Edit tabs"}
             </button>
-           
+
           </div>
           )}
         </div>
 
         <div className="space-y-4 md:space-y-6">
-          
+
           {/* STEP 1: Category Tabs */}
-          <CategoriesContainer 
-          categories={categories} 
+          <CategoriesContainer
+          categories={categories}
           isEditingHiddenState={isEditingHiddenState}
-           handleCategoryClick={handleCategoryClick} 
-           openDeleteConfirmation={openDeleteConfirmation} 
-           categoriesNotInBrokerList={categoriesNotInBrokerList} 
-           brokerId={brokerId ?? 0} 
+           handleCategoryClick={handleCategoryClick}
+           openDeleteConfirmation={openDeleteConfirmation}
+           categoriesNotInBrokerList={categoriesNotInBrokerList}
+           brokerId={brokerId ?? 0}
            activeCategoryId={challengeState.categoryId ?? 0} />
 
           {/* STEP 2: Steps */}
