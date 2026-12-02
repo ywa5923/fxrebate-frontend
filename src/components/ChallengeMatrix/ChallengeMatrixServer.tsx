@@ -2,6 +2,7 @@ import ChallengeMatrixClient from "./ChallengeMatrixClient";
 import { loadMatrixData, type LoadMatrixDataParams } from "./loadMatrixData";
 
 export type MatrixEditorParams = LoadMatrixDataParams & {
+  categorySlug: string;
   amountNumber: number; amountCurrency: string; can_edit: boolean;
 };
 

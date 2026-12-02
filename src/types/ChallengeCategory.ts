@@ -29,6 +29,7 @@ export interface ChallengeCategoriesResponse {
 
 export interface ChallengeMatrixExtraData {
   affiliate_link: ChallengeAffiliateLink;
+  assetclass_affiliate_link?: ChallengeAffiliateLink | null;
   evaluation_cost_discount: EvaluationCostDiscount;
   affiliate_master_link: ChallengeAffiliateLink;
 }
@@ -38,9 +39,9 @@ export interface ChallengeAffiliateLink {
   url: string;
   public_url: string | null;
   previous_url: string | null;
-  is_updated_entry: number; // 1 or 0
+  is_updated_entry: number | boolean;
   name: string;
-  slug: string;
+  slug?: string;
   zone_id?: number | null;
   placeholder?: string | null;
   has_copied_public_value?: boolean | null;

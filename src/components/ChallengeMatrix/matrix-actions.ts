@@ -24,14 +24,14 @@ const save = z.object({
   category_id: id, step_id: id, step_slug: z.string().min(1),
   broker_id: z.number().int().nonnegative().nullable(), amount_id: id.optional(),
   is_placeholder: z.boolean(), matrix: z.array(z.array(cell)).min(1),
-  affiliate_link: extra, affiliate_master_link: extra, evaluation_cost_discount: extra,
+  affiliate_link: extra, affiliate_master_link: extra, assetclass_affiliate_link: extra, evaluation_cost_discount: extra,
 });
 type Selection = z.infer<typeof selection>;
 export type SaveMatrixInput = z.input<typeof save>;
 type ActionResult = { success: true } | { success: false; message: string };
 const invalid = { success: false, message: "Invalid matrix data" } as const;
 
-async function postMatrix(brokerId: number | null, operation: "save" | "placeholder" | "clone" | "publish", payload: { category_id: number; step_id: number; amount_id?: number; step_slug?: string }): Promise<ActionResult> {
+async function postMatrix(brokerId: number | null, operation: "save" | "placeholder" | "clone" | "publish", payload: { category_id: number; step_id: number; amount_id?: number; step_slug?: string; assetclass_affiliate_link?: string | null }): Promise<ActionResult> {
   try {
     const user = await isAuthenticated();
     if (!user) return { success: false, message: "Authentication required" };
@@ -57,6 +57,11 @@ async function postMatrix(brokerId: number | null, operation: "save" | "placehol
     const step = category?.steps.find(item => item.id === payload.step_id);
     if (!step || (payload.step_slug !== undefined && step.slug !== payload.step_slug)) return invalid;
     if (operation !== "placeholder" && !category?.amounts.some(item => item.id === payload.amount_id)) return invalid;
+    if (category?.slug === "futures") {
+      delete payload.assetclass_affiliate_link;
+    } else if (operation === "save" && payload.assetclass_affiliate_link?.trim() && !isValidUrl(payload.assetclass_affiliate_link)) {
+      return invalid;
+    }
     const result = await apiClient(endpoint, UseTokenAuth.Yes, { method: "POST", body: JSON.stringify(payload) });
     if (result.success) return { success: true };
     return { success: false, message: process.env.NODE_ENV === "development" && result.message ? result.message : "Matrix update failed" };

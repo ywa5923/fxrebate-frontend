@@ -50,6 +50,7 @@ export default async function BrokerChallenges(props: BrokerChallengesProps) {
   const matrix = category && step?.slug && (placeholder || amount) ? {
     brokerId,
     categoryId: category.id,
+    categorySlug: category.slug,
     stepId: step.id,
     stepSlug: step.slug,
     amountId: amount?.id ?? null,

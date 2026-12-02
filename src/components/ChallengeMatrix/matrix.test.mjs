@@ -21,8 +21,8 @@ function load(file, dependencies = {}) {
 }
 
 const categories = [
-  { id: 2, steps: [{ id: 4, slug: "first" }, { id: 5, slug: "second" }], amounts: [{ id: 7 }, { id: 8 }] },
-  { id: 3, steps: [{ id: 6, slug: "third" }], amounts: [{ id: 9 }] },
+  { id: 2, slug: "forex", steps: [{ id: 4, slug: "first" }, { id: 5, slug: "second" }], amounts: [{ id: 7 }, { id: 8 }] },
+  { id: 3, slug: "futures", steps: [{ id: 6, slug: "third" }], amounts: [{ id: 9 }] },
 ];
 const selection = load("./matrix-selection.ts");
 const resolve = (query, items = categories, placeholder = false) => {
@@ -57,6 +57,23 @@ function loader(apiClient) {
 }
 const headers = { columnHeaders: [{ slug: "c" }], rowHeaders: [{ slug: "r" }] };
 const cell = { row_slug: "r", col_slug: "c", value: "30", public_value: null };
+
+test("asset class link has the same broker, public and placeholder values as Affiliate Link", async () => {
+  const url = "https://example.com/assetclass";
+  let link = { url, public_url: null, previous_url: "https://example.com/old", is_updated_entry: true };
+  const read = loader(async path => ({ success: true, data: path.includes("/headers?")
+    ? headers : { matrix: [], assetclass_affiliate_link: link } }));
+  const getLink = async options => (await read({ ...params, ...options })).matrixExtraData.assetclass_affiliate_link;
+  assert.equal((await getLink({})).public_url, url);
+  assert.equal((await getLink({})).has_copied_public_value, true);
+  assert.equal((await getLink({ is_admin: false })).public_url, null);
+  assert.equal((await getLink({ type: "placeholder" })).url, url);
+  link = { ...link, public_url: "https://example.com/public" };
+  assert.equal((await getLink({})).public_url, link.public_url);
+  assert.equal((await getLink({ is_admin: false })).url, url);
+  link = null;
+  assert.equal((await getLink({})).public_url, null);
+});
 
 test("rows and columns follow numeric header order, preserving API order for ties", async () => {
   const columnHeaders = [{ slug: "c", order: 10 }, { slug: "b", order: 2 }, { slug: "a", order: 2 }];
@@ -194,18 +211,28 @@ test("save, clone and publish enforce role, selection and Laravel payloads", asy
     } },
   });
   const target = { category_id: 2, step_id: 4, amount_id: 7 };
-  const payload = { ...target, broker_id: 12, step_slug: "first", is_placeholder: false, matrix: [[cell]] };
+  const payload = { ...target, broker_id: 12, step_slug: "first", is_placeholder: false, matrix: [[cell]],
+    assetclass_affiliate_link: "https://example.com/assetclass" };
   assert.equal((await actions.saveMatrixAction(payload)).success, true);
   assert.equal((await actions.cloneMatrixAction(12, target)).success, true);
   assert.equal((await actions.publishMatrixAction(12, { ...target, is_published: false })).success, false);
   assert.equal((await actions.cloneMatrixAction(12, { ...target, amount_id: 9 })).success, false);
   assert.equal((await actions.saveMatrixAction({ ...payload, affiliate_link: "bad" })).success, false);
+  assert.equal((await actions.saveMatrixAction({ ...payload, assetclass_affiliate_link: "bad" })).success, false);
   user = { user_type: "platform_user", role: "super-admin", permissions: [{ type: "super-admin", action: "manage" }] };
   const publish = { ...target, is_published: false };
   assert.equal((await actions.publishMatrixAction(12, publish)).success, true);
   const placeholder = { ...payload, broker_id: 0, is_placeholder: true };
   delete placeholder.amount_id;
   assert.equal((await actions.saveMatrixAction(placeholder)).success, true);
+  const futures = { ...payload, category_id: 3, step_id: 6, step_slug: "third", amount_id: 9 };
+  const futuresPlaceholder = { ...placeholder, category_id: 3, step_id: 6, step_slug: "third" };
+  for (const input of [futures, futuresPlaceholder]) {
+    assert.equal((await actions.saveMatrixAction(input)).success, true);
+    const [, sent] = writes.pop();
+    assert.equal(sent.category_id, 3);
+    assert.equal(Object.hasOwn(sent, "assetclass_affiliate_link"), false);
+  }
   user = null;
   assert.equal((await actions.cloneMatrixAction(12, target)).success, false);
   const savedMatrix = [[{ ...cell, type: "text" }]];

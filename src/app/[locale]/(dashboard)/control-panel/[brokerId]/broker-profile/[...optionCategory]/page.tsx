@@ -165,6 +165,8 @@ export default async function BrokerProfilePage({
   }
 
   if (categorySlug == "challenge-matrix") {
+    // To show the Evaluation Cost Discount row, set showEvaluationCostDiscount to true in
+    // src/components/ChallengeMatrix/ChallengeMatrixClient.tsx.
     return (
       <BrokerChallenges
         type="challenge"

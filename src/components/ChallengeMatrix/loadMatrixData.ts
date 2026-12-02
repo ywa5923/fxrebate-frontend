@@ -8,7 +8,8 @@ import type {
   StaticMatrixCell,
   MatrixHeaders,
 } from "./types";
-import {
+import type {
+  ChallengeAffiliateLink,
   ChallengeMatrixExtraData,
   ChalengeData,
   ChallengePlaceholders,
@@ -46,7 +47,7 @@ export type LoadMatrixDataResult =
       rowHeaders: RowHeader[];
       matrixData: StaticMatrixCell[][];
       isEmptyMatrix: boolean;
-      matrixExtraData: ChallengeMatrixExtraData;
+      matrixExtraData: ChallengeMatrixExtraData & { assetclass_affiliate_link: ChallengeAffiliateLink };
       isPublished: boolean;
       isPlaceholder: boolean;
     };
@@ -114,6 +115,7 @@ async function fetchMatrix({
     is_published,
     affiliate_master_link,
     affiliate_link,
+    assetclass_affiliate_link,
     evaluation_cost_discount,
     matrix_placeholders_array,
     affiliate_master_link_placeholder,
@@ -123,14 +125,19 @@ async function fetchMatrix({
 
   const isPlaceholder = type === "placeholder";
   const publicEditing = is_admin && !isPlaceholder;
-  function linkData(link: ChallengeMatrixExtraData["affiliate_link"], placeholder: string | null) {
+  function linkData(link: ChallengeAffiliateLink | null | undefined, placeholder: string | null = null) {
     const copy = publicEditing && isValueEmpty(link?.public_url) && !isValueEmpty(link?.url);
-    return { ...link, placeholder, ...(copy && { public_url: link.url, has_copied_public_value: true }) };
+    return {
+      ...link, placeholder, url: link?.url ?? "", public_url: link?.public_url ?? null,
+      previous_url: link?.previous_url ?? null, name: link?.name ?? "", is_updated_entry: link?.is_updated_entry ?? false,
+      ...(copy && link && { public_url: link.url, has_copied_public_value: true }),
+    };
   }
   const discount = evaluation_cost_discount;
   const copyDiscount = publicEditing && isValueEmpty(discount?.public_value) && !isValueEmpty(discount?.value);
   const matrixExtraData = {
     affiliate_link: linkData(affiliate_link, affiliate_link_placeholder),
+    assetclass_affiliate_link: linkData(assetclass_affiliate_link),
     affiliate_master_link: linkData(affiliate_master_link, affiliate_master_link_placeholder),
     evaluation_cost_discount: { ...discount, placeholder: evaluation_cost_discount_placeholder,
       ...(copyDiscount && { public_value: discount.value, has_copied_public_value: true }) },

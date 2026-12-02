@@ -47,7 +47,7 @@ export default function RebatePageContent({
 
   return (
     <main className="min-h-screen bg-white text-[#0c110f] dark:bg-[#0c110f] dark:text-gray-100">
-      <div className="mx-auto max-w-[1360px] px-4 pb-12 pt-28 sm:px-6 lg:px-10 lg:pb-16 lg:pt-32">
+      <div className="mx-auto max-w-[1360px] px-4 pb-12 pt-8 sm:px-6 lg:px-10 lg:pb-16 lg:pt-10">
         <div className="mb-4 flex items-center justify-between gap-4">
           <Breadcrumb>
             <BreadcrumbList className="text-xs text-[#0c110f]/70 dark:text-gray-400 sm:text-sm">

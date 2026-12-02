@@ -26,7 +26,6 @@ import {
 import CopyBtn from "@/components/ChallengeMatrix/CopyBtn";
 import { PreviousValues } from "@/components/ChallengeMatrix/PreviousValues";
 import type { RowHeader, StaticMatrixCell } from "./types";
-import type { ChallengeMatrixExtraData } from "@/types";
 import type { MatrixEditorParams } from "./ChallengeMatrixServer";
 import type { LoadMatrixDataResult } from "./loadMatrixData";
 import { MatrixEditorGuard } from "./MatrixEditorGuard";
@@ -39,10 +38,20 @@ import { formatAmount } from "./formatAmount";
 import { getColumnGroups, indexCells, updateGroup, type ColumnGroup } from "./columnSpans";
 
 type Snapshot = Extract<LoadMatrixDataResult, { success: true }>;
+type ChallengeMatrixExtraData = Snapshot["matrixExtraData"];
+const showEvaluationCostDiscount = false;
+const affiliateLinks = [
+  { key: "affiliate_link", label: "Affiliate Link", info: null },
+  { key: "assetclass_affiliate_link", label: "Asset Class Affiliate Link",
+    info: "This link applies to every step and account size in this category." },
+  { key: "affiliate_master_link", label: "Master Affiliate Link",
+    info: "This master affiliate link applies to all challenges" },
+] as const;
+type LinkKey = typeof affiliateLinks[number]["key"];
 type Operation = "save" | "clone" | "publish";
 
 export default function ChallengeMatrixClient({
-  brokerId, categoryId, stepId, stepSlug, amountId, amountNumber, amountCurrency,
+  brokerId, categoryId, categorySlug, stepId, stepSlug, amountId, amountNumber, amountCurrency,
   type, is_admin, can_edit, language, initial,
 }: MatrixEditorParams & { initial: Snapshot }) {
   // A clean editor renders server props directly. A dirty editor owns its snapshot until save.
@@ -74,10 +83,9 @@ export default function ChallengeMatrixClient({
   const [copiedCells, setCopiedCells] = useState<Set<string>>(new Set());
 
   // URL validation for the affiliate link inputs (checked on save)
-  const [linkErrors, setLinkErrors] = useState({
-    affiliate_link: false,
-    affiliate_master_link: false,
-  });
+  const visibleLinks = affiliateLinks.filter(({ key }) => key !== "assetclass_affiliate_link" || categorySlug !== "futures");
+  const urlField = publicEditing ? "public_url" : "url";
+  const [linkErrors, setLinkErrors] = useState<LinkKey[]>([]);
   const [showLinkErrorDialog, setShowLinkErrorDialog] = useState(false);
 
   async function mutate(kind: Operation, run: () => Promise<{ success: boolean; message?: string }>, message: string) {
@@ -231,15 +239,13 @@ export default function ChallengeMatrixClient({
 
   const handleSave = async () => {
     if (!can_edit || busy) return;
-    const affiliateLink = publicEditing ? matrixExtraData.affiliate_link.public_url : matrixExtraData.affiliate_link.url;
-    const masterLink = publicEditing ? matrixExtraData.affiliate_master_link.public_url : matrixExtraData.affiliate_master_link.url;
     if (type === "challenge") {
-      const errors = {
-        affiliate_link: Boolean(affiliateLink?.trim()) && !isValidUrl(affiliateLink!),
-        affiliate_master_link: Boolean(masterLink?.trim()) && !isValidUrl(masterLink!),
-      };
+      const errors = visibleLinks.filter(({ key }) => {
+        const url = matrixExtraData[key][urlField];
+        return url?.trim() && !isValidUrl(url);
+      }).map(({ key }) => key);
       setLinkErrors(errors);
-      if (errors.affiliate_link || errors.affiliate_master_link) {
+      if (errors.length) {
         setShowLinkErrorDialog(true);
         return;
       }
@@ -248,7 +254,9 @@ export default function ChallengeMatrixClient({
       category_id: categoryId, step_id: stepId, step_slug: stepSlug, broker_id: brokerId ?? null,
       is_placeholder: isPlaceholder, matrix: matrixData,
       ...(type === "challenge" && amountId !== null && { amount_id: amountId }),
-      affiliate_link: affiliateLink, affiliate_master_link: masterLink,
+      affiliate_link: matrixExtraData.affiliate_link[urlField],
+      affiliate_master_link: matrixExtraData.affiliate_master_link[urlField],
+      ...(categorySlug !== "futures" && { assetclass_affiliate_link: matrixExtraData.assetclass_affiliate_link[urlField] }),
       evaluation_cost_discount: publicEditing
         ? matrixExtraData.evaluation_cost_discount.public_value
         : matrixExtraData.evaluation_cost_discount.value,
@@ -368,11 +376,7 @@ export default function ChallengeMatrixClient({
           <AlertDialogHeader>
             <AlertDialogTitle>Invalid link</AlertDialogTitle>
             <AlertDialogDescription>
-              {linkErrors.affiliate_link && linkErrors.affiliate_master_link
-                ? "The Affiliate Link and the Master Affiliate Link are not valid URLs."
-                : linkErrors.affiliate_link
-                ? "The Affiliate Link is not a valid URL."
-                : "The Master Affiliate Link is not a valid URL."}{" "}
+              Invalid URL in {visibleLinks.filter(({ key }) => linkErrors.includes(key)).map(({ label }) => label).join(", ")}.{" "}
               Please enter a full URL starting with http:// or https://.
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -463,6 +467,7 @@ export default function ChallengeMatrixClient({
             {/* Affiliate link row (separate from matrix data) */}
             {(type === "challenge" || type === "placeholder") && (
               <>
+                {showEvaluationCostDiscount && (
                 <div
                   className="grid w-full grid-cols-[var(--matrix-grid-template-mobile)] gap-2 min-[1400px]:grid-cols-[var(--matrix-grid-template)]"
                 >
@@ -562,219 +567,70 @@ export default function ChallengeMatrixClient({
                 </div>
                 </div>
 
-                <div
-                  className="grid w-full grid-cols-[var(--matrix-grid-template-mobile)] gap-2 min-[1400px]:grid-cols-[var(--matrix-grid-template)]"
-                >
-                <div className="font-medium text-gray-600 dark:text-gray-400 px-2 py-2 border-r border-gray-200 dark:border-gray-700 min-h-[4rem] flex items-center min-w-0 break-words">
-                  Affiliate Link
-                </div>
-                <div
-                  className="p-2  min-h-[4rem] flex flex-col min-w-0"
-                  style={{
-                    gridColumn: `span ${matrixColumnCount} / span ${matrixColumnCount}`,
-                  }}
-                >
-                  <div className="flex flex-col gap-2">
-                    <div className="flex items-center gap-2">
-                      <Input
-                        value={
-                          publicEditing
-                            ? matrixExtraData?.affiliate_link?.public_url ?? ""
-                            : matrixExtraData?.affiliate_link?.url ?? ""
-                        }
-                        placeholder={
-                          matrixExtraData?.affiliate_link?.placeholder ??
-                          "Enter affiliate link"
-                        }
-                        onChange={(e) => {
-                          const value = e.currentTarget.value;
-
-                          setLinkErrors((prev) => ({
-                            ...prev,
-                            affiliate_link: false,
-                          }));
-                          setMatrixExtraData((prev) => ({
-                            ...prev,
-                            affiliate_link: {
-                              ...prev.affiliate_link,
-                              [publicEditing
-                                ? "public_url"
-                                : "url"]: value,
-                              is_updated_entry: 0,
-                            },
-                          }));
-                        }}
-                        className={cn(
-                          "flex-1 min-w-0",
-                          linkErrors.affiliate_link && "border-red-500",
-                        )}
-                      />
-
-                      {/*If admin show button to copy affiliate link's url to public url*/}
-                      {is_admin &&
-                        type === "challenge" &&
-                        (!!matrixExtraData?.affiliate_link?.is_updated_entry ||
-                          matrixExtraData?.affiliate_link
-                            ?.has_copied_public_value) && (
-                          <CopyBtn
-                            isGreen={
-                              !!matrixExtraData?.affiliate_link
-                                ?.has_copied_public_value
-                            }
-                            onClick={() => {
-                              if (!matrixExtraData?.affiliate_link.url) return;
-                              setMatrixExtraData((prev) => ({
-                                  ...prev,
-                                  affiliate_link: {
-                                    ...prev.affiliate_link,
-                                    public_url: prev.affiliate_link.url,
-                                    has_copied_public_value: true,
-                                  },
-                                }));
-                            }}
-                          />
-                        )}
-                    </div>
-                    {publicEditing && (
-                      <div
-                        className={cn("text-xs space-y-1", {
-                          "text-red-500 dark:text-red-400":
-                            matrixExtraData?.affiliate_link?.is_updated_entry,
-                          "text-gray-500 dark:text-gray-400": !matrixExtraData
-                            ?.affiliate_link?.is_updated_entry,
-                        })}
-                      >
-                        <div>
-                          Broker Value:{" "}
-                          {matrixExtraData?.affiliate_link?.url ?? ""}
-                        </div>
-                        {!isValueEmpty(matrixExtraData?.affiliate_link?.previous_url) && (
-                          <PreviousValues
-                            label="Previous Value"
-                            previousValue={matrixExtraData?.affiliate_link?.previous_url ?? ""}
-                          />
+                )}
+                {visibleLinks.map(({ key, label, info }) => {
+                  const link = matrixExtraData[key];
+                  return (
+                    <div key={key} className="grid w-full grid-cols-[var(--matrix-grid-template-mobile)] gap-2 min-[1400px]:grid-cols-[var(--matrix-grid-template)]">
+                      <div className="font-medium text-gray-600 dark:text-gray-400 px-2 py-2 border-r border-gray-200 dark:border-gray-700 min-h-[4rem] flex items-center gap-1 min-w-0">
+                        <label htmlFor={key} className="min-w-0 break-words">{label}</label>
+                        {info && (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <button
+                                type="button"
+                                aria-label={`About ${label}`}
+                                className="inline-flex shrink-0 items-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                              >
+                                <CircleHelp className="h-4 w-4" />
+                              </button>
+                            </TooltipTrigger>
+                            <TooltipContent side="top" sideOffset={6} className="text-sm px-3.5 py-2">
+                              {info}
+                            </TooltipContent>
+                          </Tooltip>
                         )}
                       </div>
-                    )}
-                  </div>
-                </div>
-                </div>
-                <div
-                  className="grid w-full grid-cols-[var(--matrix-grid-template-mobile)] gap-2 min-[1400px]:grid-cols-[var(--matrix-grid-template)]"
-                >
-                <div className="font-medium text-gray-600 dark:text-gray-400 px-2 py-2 border-r border-gray-200 dark:border-gray-700 min-h-[4rem] flex items-center gap-2 min-w-0">
-                  <span className="min-w-0 break-words">Master Affiliate Link</span>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <span className="text-xs cursor-help text-green-800 dark:text-gray-400">
-                        (info)
-                      </span>
-                    </TooltipTrigger>
-                    <TooltipContent
-                      side="top"
-                      sideOffset={6}
-                      className="text-sm px-3.5 py-2"
-                    >
-                      This master affiliate link applies to all challenges
-                    </TooltipContent>
-                  </Tooltip>
-                </div>
-                <div
-                  className="p-2  min-h-[4rem] flex flex-col min-w-0"
-                  style={{
-                    gridColumn: `span ${matrixColumnCount} / span ${matrixColumnCount}`,
-                  }}
-                >
-                  <div className="flex flex-col gap-2">
-                    <div className="flex items-center gap-2">
-                      <Input
-                        value={
-                          publicEditing
-                            ? matrixExtraData?.affiliate_master_link
-                                ?.public_url ?? ""
-                            : matrixExtraData?.affiliate_master_link?.url ?? ""
-                        }
-                        placeholder={
-                          matrixExtraData?.affiliate_master_link?.placeholder ??
-                          "Enter affiliate link"
-                        }
-                        onChange={(e) => {
-                          const value = e.currentTarget.value;
-
-                          setLinkErrors((prev) => ({
-                            ...prev,
-                            affiliate_master_link: false,
-                          }));
-                          setMatrixExtraData((prev) => ({
-                            ...prev,
-                            affiliate_master_link: {
-                              ...prev.affiliate_master_link,
-                              [publicEditing
-                                ? "public_url"
-                                : "url"]: value,
-                              is_updated_entry: 0,
-                            },
-                          }));
-                        }}
-                        className={cn(
-                          "flex-1 min-w-0",
-                          linkErrors.affiliate_master_link && "border-red-500",
-                        )}
-                      />
-                      {/*If admin show button to copy master affiliate link's url to public url*/}
-                      {is_admin &&
-                        type === "challenge" &&
-                        (!!matrixExtraData?.affiliate_master_link
-                          ?.is_updated_entry ||
-                          matrixExtraData?.affiliate_master_link
-                            ?.has_copied_public_value) && (
-                          <CopyBtn
-                            isGreen={
-                              !!matrixExtraData?.affiliate_master_link
-                                ?.has_copied_public_value
-                            }
-                            onClick={() => {
-                              if (!matrixExtraData?.affiliate_master_link?.url) return;
-                              setMatrixExtraData((prev) => ({
-                                  ...prev,
-                                  affiliate_master_link: {
-                                    ...prev.affiliate_master_link,
-                                    public_url: prev.affiliate_master_link.url,
-                                    has_copied_public_value: true,
-                                  },
-                                }));
+                      <div className="p-2 min-h-[4rem] flex flex-col gap-2 min-w-0" style={{ gridColumn: `span ${matrixColumnCount}` }}>
+                        <div className="flex items-center gap-2">
+                          <Input
+                            id={key}
+                            value={link[urlField] ?? ""}
+                            placeholder={link.placeholder ?? "Enter affiliate link"}
+                            onChange={event => {
+                              const value = event.currentTarget.value;
+                              setLinkErrors(prev => prev.filter(error => error !== key));
+                              setMatrixExtraData(prev => ({
+                                ...prev,
+                                [key]: { ...prev[key], [urlField]: value, is_updated_entry: 0 },
+                              }));
                             }}
+                            aria-invalid={linkErrors.includes(key)}
+                            className={cn("flex-1 min-w-0", linkErrors.includes(key) && "border-red-500")}
                           />
-                        )}
-                    </div>
-
-                    {publicEditing && (
-                      <div
-                        className={cn("text-xs space-y-1", {
-                          "text-red-500 dark:text-red-400":
-                            matrixExtraData?.affiliate_master_link
-                              ?.is_updated_entry,
-                          "text-gray-500 dark:text-gray-400": !matrixExtraData
-                            ?.affiliate_master_link?.is_updated_entry,
-                        })}
-                      >
-                        <div>
-                          Broker Value:{" "}
-                          {matrixExtraData?.affiliate_master_link?.url ?? ""}
+                          {publicEditing && (link.is_updated_entry || link.has_copied_public_value) ? (
+                            <CopyBtn isGreen={!!link.has_copied_public_value} onClick={() => {
+                              if (!link.url) return;
+                              setMatrixExtraData(prev => ({
+                                ...prev,
+                                [key]: { ...prev[key], public_url: prev[key].url, has_copied_public_value: true },
+                              }));
+                            }} />
+                          ) : null}
                         </div>
-                        {!isValueEmpty( matrixExtraData?.affiliate_master_link?.previous_url) && (
-                          <PreviousValues
-                            label="Previous Value"
-                            previousValue={matrixExtraData?.affiliate_master_link
-                              ?.previous_url ?? ""}
-                          />
+                        {publicEditing && (
+                          <div className={cn("text-xs space-y-1", link.is_updated_entry
+                            ? "text-red-500 dark:text-red-400" : "text-gray-500 dark:text-gray-400")}>
+                            <div>Broker Value: {link.url}</div>
+                            {!isValueEmpty(link.previous_url) && (
+                              <PreviousValues label="Previous Value" previousValue={link.previous_url} />
+                            )}
+                          </div>
                         )}
-
                       </div>
-                    )}
-                  </div>
-                </div>
-                </div>
+                    </div>
+                  );
+                })}
               </>
             )}
             </div>

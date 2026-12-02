@@ -71,12 +71,12 @@ const Stat = ({ itemsCount, idx, num, prevSuffix, nextSuffix, decimals = 0, subh
   return (
     <div className='w-full lg:w-auto flex flex-col lg:flex-row items-center gap-10 xl:gap-14'>
       <div className='w-auto text-center'>
-        <p className='capitalize text-[40px] sm:text-5xl xl:text-6xl font-bold text-black dark:text-white'>
+        <p className='capitalize text-3xl sm:text-4xl xl:text-[40px] font-bold text-black dark:text-white'>
           <span className="text-black dark:text-white">{prevSuffix}</span>
           <span ref={ref}></span>
           <span className="text-black dark:text-white">{nextSuffix}</span>
         </p>
-        <p className='capitalize text-base text-black dark:text-white mt-2'>
+        <p className='capitalize text-sm text-black dark:text-white mt-2'>
           {subheading}
         </p>
       </div>
