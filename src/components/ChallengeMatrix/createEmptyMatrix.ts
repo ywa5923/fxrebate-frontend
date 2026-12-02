@@ -1,8 +1,8 @@
-import {
+import type {
   ColumnHeader,
   RowHeader,
-  StaticMatrixData,
-} from "@/types/Matrix";
+  StaticMatrixCell,
+} from "./types";
 
 interface CreateEmptyMatrixParams {
   rowHeaders: RowHeader[];
@@ -21,28 +21,16 @@ export function createEmptyMatrix({
   columnHeaders,
   type,
   matrixPlaceholdersArray,
-}: CreateEmptyMatrixParams): StaticMatrixData {
-  const newMatrix: StaticMatrixData = {};
-
-  rowHeaders.forEach((r, rIdx) => {
-    newMatrix[rIdx] = [];
-    columnHeaders.forEach((c) => {
-      newMatrix[rIdx].push({
-        id: null,
-        value: "",
-        public_value: "",
-        ...(type !== "placeholder"
-          ? {
-              placeholder:
-                matrixPlaceholdersArray?.[r.slug + "-" + c.slug] ?? null,
-            }
-          : {}),
-        row_slug: r.slug,
-        col_slug: c.slug,
-        type: c.form_type?.name || "text",
-      });
-    });
-  });
-
-  return newMatrix;
+}: CreateEmptyMatrixParams): StaticMatrixCell[][] {
+  return rowHeaders.map(row => columnHeaders.map(column => ({
+    id: null,
+    value: "",
+    public_value: "",
+    ...(type !== "placeholder" && {
+      placeholder: matrixPlaceholdersArray?.[`${row.slug}-${column.slug}`] ?? null,
+    }),
+    row_slug: row.slug,
+    col_slug: column.slug,
+    type: "text",
+  })));
 }

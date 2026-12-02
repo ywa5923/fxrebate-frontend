@@ -25,13 +25,13 @@ import {
 } from "@/components/ui/alert-dialog";
 import CopyBtn from "@/components/ChallengeMatrix/CopyBtn";
 import { PreviousValues } from "@/components/ChallengeMatrix/PreviousValues";
-import {
+import type {
   ColumnHeader,
   RowHeader,
   StaticMatrixCell,
   StaticMatrixData,
   MatrixHeaders,
-} from "@/types/Matrix";
+} from "./types";
 
 import { toast } from "sonner";
 import {
@@ -405,7 +405,7 @@ export default function StaticMatrix({
                 : {}),
               row_slug: r.slug,
               col_slug: c.slug,
-              type: c.form_type?.name || "text",
+              type: "text",
             });
           });
         });

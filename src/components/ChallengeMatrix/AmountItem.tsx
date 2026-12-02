@@ -5,7 +5,6 @@ import { useSortable } from "@dnd-kit/react/sortable";
 import { formatAmount } from "./formatAmount";
 
 interface AmountItemProps {
-  locale: string;
   amount: ChallengeAmount;
   index: number;
   isEditingHiddenState: boolean;
@@ -20,7 +19,6 @@ interface AmountItemProps {
 
 
 export default function AmountItem({
-  locale,
   amount,
   index,
   isEditingHiddenState,
@@ -57,7 +55,7 @@ export default function AmountItem({
             : "bg-white dark:bg-gray-800 text-green-800 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/20",
       )}
     >
-      <span className="block md:inline">{formatAmount(amount.amount, amount.currency, locale)}</span>
+      <span className="block md:inline">{formatAmount(amount.amount, amount.currency)}</span>
      
       {isEditingHiddenState && (
         <span

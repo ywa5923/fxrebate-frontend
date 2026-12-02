@@ -23,9 +23,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { apiClient } from "@/lib/api-client";
 import { ErrorMode, UseTokenAuth } from "@/lib/enums";
 import { toast } from "sonner";
-import { ChallengeType } from "@/types";
+import { ChallengeCategory } from "@/types";
 import { formatAmount } from "./formatAmount";
-import { useParams } from "next/navigation";
 import { ServerJsonResponse } from "@/lib/api-client";
 
 type FormValues = {
@@ -46,9 +45,9 @@ type ItemOption = { id: number; name: string };
 
 interface ChallengeTabFormProps {
   tabType: string;
-  selectedCategory?: ChallengeType;
-  categories: ChallengeType[];
-  defaultCategories: ChallengeType[];
+  selectedCategory?: ChallengeCategory;
+  categories: ChallengeCategory[];
+  defaultCategories: ChallengeCategory[];
   addApiUrl: string;
   onSuccess?: () => void;
   amountCurrencies?: Array<{ value: string; label: string }>;
@@ -66,9 +65,6 @@ export default function ChallengeTabForm({
   const isStepType = tabType === "step";
   const isAmountType = tabType === "amount";
   const isCategoryType = tabType === "category";
-
-  const params = useParams();
-  const locale = (params?.locale as string) || "en";
 
   //let amountCurrencies: Array<{ label: string; value: string }> = [{value:"USD", label:"USD"},{value:"EUR", label:"EUR"},{value:"GBP", label:"GBP"},{value:"JPY", label:"JPY"}];
   //====0. For tabType=category==================================
@@ -289,7 +285,7 @@ export default function ChallengeTabForm({
                     <SelectContent>
                       {defaultAmounts.map((opt) => (
                         <SelectItem key={opt.id} value={String(opt.id)}>
-                          {formatAmount(opt.name.split(" ")[0], null, locale)}
+                          {formatAmount(opt.name.split(" ")[0], null)}
                         </SelectItem>
                       ))}
                     </SelectContent>

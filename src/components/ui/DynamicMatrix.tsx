@@ -17,7 +17,7 @@ import {
 import { CreateMultiSelect } from "@/components/CreateMultiSelect";
 import { useEffect } from "react";
 import { toast } from "sonner";
-import { ColumnHeader, MatrixCell, RowHeader } from "@/types";
+import type { ColumnHeader, MatrixCell, RowHeader } from "@/types/RebateMatrix";
 import { apiClient } from "@/lib/api-client";
 import { ErrorMode, UseTokenAuth } from "@/lib/enums";
 import logger from "@/lib/logger";

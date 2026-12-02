@@ -1,4 +1,4 @@
-import { StaticMatrixCell } from "./Matrix";
+import type { StaticMatrixCell } from "@/components/ChallengeMatrix/types";
 export interface ChallengeStep {
   id: number;
   name: string;
@@ -12,7 +12,7 @@ export interface ChallengeAmount {
   currency: string;
 }
 
-export interface ChallengeType {
+export interface ChallengeCategory {
   id: number;
   name: string;
   slug: string;
@@ -21,9 +21,9 @@ export interface ChallengeType {
   amounts: ChallengeAmount[];
 }
 
-export interface ChallengeTypesResponse {
+export interface ChallengeCategoriesResponse {
   success: boolean;
-  data: ChallengeType[];
+  data: ChallengeCategory[];
 }
 
 
@@ -79,6 +79,6 @@ export interface ChallengePlaceholders{
 }
 
 export type DefaultChallengeCategoriesData = {
-  default_challenge_categories: ChallengeType[];
+  default_challenge_categories: ChallengeCategory[];
   amount_currencies: Array<{ value: string; label: string }>;
 };

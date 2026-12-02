@@ -1,13 +1,13 @@
-import { toast } from "sonner";
+import "server-only";
 import { apiClient } from "@/lib/api-client";
 import logger from "@/lib/logger";
 import { ErrorMode, UseTokenAuth } from "@/lib/enums";
-import {
+import type {
   ColumnHeader,
   RowHeader,
-  StaticMatrixData,
+  StaticMatrixCell,
   MatrixHeaders,
-} from "@/types/Matrix";
+} from "./types";
 import {
   ChallengeMatrixExtraData,
   ChalengeData,
@@ -16,6 +16,10 @@ import {
 import { createEmptyMatrix } from "@/components/ChallengeMatrix/createEmptyMatrix";
 
 const log = logger.child("components/ChallengeMatrix/loadMatrixData");
+
+function sortHeaders<T extends { order: number }>(headers: T[]): T[] {
+  return [...headers].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+}
 
 const isValueEmpty = (value: string | null | undefined): boolean => {
   if (value == null) return true;
@@ -35,35 +39,32 @@ export interface LoadMatrixDataParams {
 }
 
 export type LoadMatrixDataResult =
-  | { success: false }
+  | { success: false; message: string }
   | {
       success: true;
       columnHeaders: ColumnHeader[];
       rowHeaders: RowHeader[];
-      matrixData: StaticMatrixData;
+      matrixData: StaticMatrixCell[][];
       isEmptyMatrix: boolean;
       matrixExtraData: ChallengeMatrixExtraData;
       isPublished: boolean;
       isPlaceholder: boolean;
     };
 
-/**
- * Fetches the matrix headers and challenge data in parallel and transforms them
- * into the shape the matrix UI consumes. Error toasts are handled here; the
- * caller only needs to apply the returned data to state.
- */
-export async function loadMatrixData({
-  brokerId,
-  categoryId,
-  stepId,
-  stepSlug,
-  amountId,
-  zoneId,
-  language,
-  type,
-  is_admin,
+export async function loadMatrixData(params: LoadMatrixDataParams): Promise<LoadMatrixDataResult> {
+  try {
+    return await fetchMatrix(params);
+  } catch (error) {
+    log.error("Failed to load challenge matrix", { error });
+    return { success: false, message: "Failed to load matrix data" };
+  }
+}
+
+async function fetchMatrix({
+  brokerId, categoryId, stepId, stepSlug, amountId, zoneId, language, type, is_admin,
 }: LoadMatrixDataParams): Promise<LoadMatrixDataResult> {
-  const headersUrl = `/challenges/matrix/headers?language=${language}&col_group=${stepSlug}&row_group=challenge`;
+  const headerParams = new URLSearchParams({ language, col_group: stepSlug, row_group: "challenge" });
+  const headersUrl = `/challenges/matrix/headers?${headerParams}`;
 
   const params = new URLSearchParams({
     category_id: categoryId.toString(),
@@ -81,53 +82,34 @@ export async function loadMatrixData({
       : `/challenges/${brokerId}`;
 
   // Fetch headers and challenge data in parallel
-  const [headearsResponse, challengeResponse] = await Promise.all([
+  const [headersResponse, challengeResponse] = await Promise.all([
     apiClient<MatrixHeaders>(
       headersUrl,
       UseTokenAuth.Yes,
       {
-        method: "GET",
+        method: "GET", cache: "no-store",
       },
       ErrorMode.Return,
     ),
     apiClient<ChalengeData & ChallengePlaceholders>(
       `${challengeUrl}?${params.toString()}`,
-      true,
+      UseTokenAuth.Yes,
       {
-        method: "GET",
+        method: "GET", cache: "no-store",
       },
     ),
   ]);
 
-  // Show detailed API errors only outside production
-  const isProd = process.env.NODE_ENV === "production";
-
-  if (!headearsResponse.success || !headearsResponse.data) {
-    toast.error(isProd ? "Failed to load matrix" : headearsResponse.message);
-    return { success: false };
+  if (!headersResponse.success || !headersResponse.data || !challengeResponse.success || !challengeResponse.data) {
+    const message = headersResponse.message || challengeResponse.message;
+    return { success: false, message: process.env.NODE_ENV !== "production" && message ? message : "Failed to load matrix data" };
   }
 
-  if (!challengeResponse.success) {
-    toast.error(
-      isProd ? "Failed to load matrix data" : challengeResponse.message,
-    );
-    return { success: false };
-  }
-
-  if (!challengeResponse.data) {
-    toast.error("Failed to load matrix data" + "No data received");
-    return { success: false };
-  }
-
-  const { columnHeaders, rowHeaders } = headearsResponse.data;
-
-  log.debug("Data received:", {
-    url: `/challenges?${params.toString()}`,
-    data: challengeResponse.data,
-    json: JSON.stringify(challengeResponse.data, null, 2),
-  });
-
-  let {
+  const headers = headersResponse.data;
+  if (!Array.isArray(headers.columnHeaders) || !Array.isArray(headers.rowHeaders)) throw new Error("Invalid matrix headers");
+  const columnHeaders = sortHeaders(headers.columnHeaders);
+  const rowHeaders = sortHeaders(headers.rowHeaders);
+  const {
     matrix: initialData,
     is_published,
     affiliate_master_link,
@@ -139,65 +121,37 @@ export async function loadMatrixData({
     evaluation_cost_discount_placeholder,
   } = challengeResponse.data;
 
-  const isPlaceholder = type === "placeholder" || false;
-
-  if (is_admin && type === "challenge") {
-    if (
-      isValueEmpty(affiliate_link?.public_url) &&
-      !isValueEmpty(affiliate_link?.url)
-    ) {
-      affiliate_link.public_url = affiliate_link.url;
-      affiliate_link.has_copied_public_value = true;
-    }
-    if (
-      isValueEmpty(evaluation_cost_discount?.public_value) &&
-      !isValueEmpty(evaluation_cost_discount?.value)
-    ) {
-      evaluation_cost_discount.public_value = evaluation_cost_discount.value;
-      evaluation_cost_discount.has_copied_public_value = true;
-    }
-    if (
-      isValueEmpty(affiliate_master_link?.public_url) &&
-      !isValueEmpty(affiliate_master_link?.url)
-    ) {
-      affiliate_master_link.public_url = affiliate_master_link.url;
-      affiliate_master_link.has_copied_public_value = true;
-    }
+  const isPlaceholder = type === "placeholder";
+  const publicEditing = is_admin && !isPlaceholder;
+  function linkData(link: ChallengeMatrixExtraData["affiliate_link"], placeholder: string | null) {
+    const copy = publicEditing && isValueEmpty(link?.public_url) && !isValueEmpty(link?.url);
+    return { ...link, placeholder, ...(copy && { public_url: link.url, has_copied_public_value: true }) };
   }
-
-  // for user and in placeholder mode, the data is the same as received from the API
-  const matrixExtraData: ChallengeMatrixExtraData = {
-    affiliate_link: {
-      ...affiliate_link,
-      placeholder: affiliate_link_placeholder,
-    },
-    evaluation_cost_discount: {
-      ...evaluation_cost_discount,
-      placeholder: evaluation_cost_discount_placeholder,
-    },
-    affiliate_master_link: {
-      ...affiliate_master_link,
-      placeholder: affiliate_master_link_placeholder,
-    },
+  const discount = evaluation_cost_discount;
+  const copyDiscount = publicEditing && isValueEmpty(discount?.public_value) && !isValueEmpty(discount?.value);
+  const matrixExtraData = {
+    affiliate_link: linkData(affiliate_link, affiliate_link_placeholder),
+    affiliate_master_link: linkData(affiliate_master_link, affiliate_master_link_placeholder),
+    evaluation_cost_discount: { ...discount, placeholder: evaluation_cost_discount_placeholder,
+      ...(copyDiscount && { public_value: discount.value, has_copied_public_value: true }) },
   };
 
-  let matrixData: StaticMatrixData;
+  let matrixData: StaticMatrixCell[][];
+  if (initialData != null && !Array.isArray(initialData)) throw new Error("Invalid matrix rows");
   let isEmptyMatrix: boolean;
 
-  if (initialData && Object.keys(initialData).length > 0) {
+  if (initialData?.length) {
     if (type === "challenge") {
       matrixData = initialData.map((row) =>
         row.map((cell) => {
           const hasPublicValue = !isValueEmpty(cell.public_value);
           const hasValue = !isValueEmpty(cell.value);
 
-          if (is_admin && !hasPublicValue && hasValue) {
-            cell.public_value = cell.value;
-            cell.has_copied_public_value = true;
-          }
+          const copy = is_admin && !hasPublicValue && hasValue;
 
           return {
             ...cell,
+            ...(copy && { public_value: cell.value, has_copied_public_value: true }),
             placeholder:
               matrix_placeholders_array?.[
                 `${cell.row_slug}-${cell.col_slug}`

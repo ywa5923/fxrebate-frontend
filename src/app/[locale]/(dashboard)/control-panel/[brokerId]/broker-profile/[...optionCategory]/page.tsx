@@ -5,7 +5,7 @@ import { MyPromotions } from "./_Promotions";
 import { MyContests } from "./_Contests";
 import { MyEvaluationRules } from "./_EvaluationRules";
 import { MyBrokerOptions } from "./_BrokerOptions";
-import { MyChallengeCategories } from "./_ChallengeCategories";
+import BrokerChallenges from "@/components/ChallengeMatrix/BrokerChallenges";
 import { MyRebates } from "./_Rebates";
 import logger from "@/lib/logger";
 import { getBrokerInfo, isAuthenticated } from "@/lib/auth-actions";
@@ -22,9 +22,10 @@ import { MyCompanies } from "./_Companies";
 //http://localhost:3000/en/control-panel/broker-profile/1/general-information
 
 export default async function BrokerProfilePage({
-  params,
+  params, searchParams,
 }: {
-  params: Promise<{ optionCategory: string[]; brokerId: string }>;
+  searchParams: Promise<import("@/components/ChallengeMatrix/matrix-selection").MatrixSearchParams>;
+  params: Promise<{ locale: string; optionCategory: string[]; brokerId: string }>;
 }) {
   const log = logger.child(
     "Dashboard/[brokerId]/Broker profile/[...optionCategory]/page.tsx",
@@ -165,7 +166,9 @@ export default async function BrokerProfilePage({
 
   if (categorySlug == "challenge-matrix") {
     return (
-      <MyChallengeCategories
+      <BrokerChallenges
+        type="challenge"
+        query={await searchParams}
         brokerId={brokerId}
         is_admin={is_admin}
         can_edit={can_edit}

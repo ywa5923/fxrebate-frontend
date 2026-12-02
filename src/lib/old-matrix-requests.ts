@@ -1,5 +1,5 @@
 import { BASE_URL } from "@/constants"
-import { MatrixCell, MatrixData, MatrixHeaders } from "@/types"
+import type { MatrixCell, MatrixData, MatrixHeaders } from "@/types/RebateMatrix"
 import { getBearerToken } from "./auth-actions"
 
 export async function getMatrixHeaders(

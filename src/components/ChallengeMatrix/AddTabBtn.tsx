@@ -14,7 +14,7 @@ import { PlusIcon } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useRouter } from "next/navigation";
 import ChallengeTabForm from "./ChallengeTabForm";
-import { ChallengeType } from "@/types";
+import { ChallengeCategory } from "@/types";
 
 
 export default function AddTabBtn({
@@ -26,9 +26,9 @@ export default function AddTabBtn({
   amountCurrencies,
 }: {
   tabType: string;
-  selectedCategory?: ChallengeType;
-  categories: ChallengeType[];
-  defaultCategories?: ChallengeType[];
+  selectedCategory?: ChallengeCategory;
+  categories: ChallengeCategory[];
+  defaultCategories?: ChallengeCategory[];
   addApiUrl: string;
   amountCurrencies?: Array<{value:string,label:string}>;
 

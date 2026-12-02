@@ -1,6 +1,6 @@
 "use client";
 
-import { ChallengeStep, ChallengeType } from "@/types";
+import { ChallengeStep, ChallengeCategory } from "@/types";
 import StepItem from "./StepItem";
 import AddTabBtn from "./AddTabBtn";
 import { DragDropProvider } from "@dnd-kit/react";
@@ -23,9 +23,9 @@ interface StepsContainerProps {
   ) => void;
   activeStepId: number;
   brokerId: number;
-  selectedCategory: ChallengeType | undefined;
-  categories: ChallengeType[];
-  defaultCategories: ChallengeType[];
+  selectedCategory: ChallengeCategory | undefined;
+  categories: ChallengeCategory[];
+  defaultCategories: ChallengeCategory[];
 }
 
 export default function StepsContainer({

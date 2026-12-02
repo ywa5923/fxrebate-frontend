@@ -1,8 +1,8 @@
 import { apiClient } from "@/lib/api-client";
 import { ErrorMode, UseTokenAuth } from "@/lib/enums";
 import logger from "@/lib/logger";
-import { MatrixCell, OptionCategory } from "@/types";
-import { MatrixHeaders } from "@/types/Matrix";
+import type { OptionCategory } from "@/types";
+import type { MatrixCell, MatrixHeaders } from "@/types/RebateMatrix";
 import { EmptyStateWithAction } from "@/components/EmptyStateWithAction";
 import { notFound } from "next/navigation";
 import Rebates from "./Rebates";

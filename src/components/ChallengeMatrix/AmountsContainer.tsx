@@ -1,6 +1,6 @@
 "use client";
 
-import { ChallengeAmount, ChallengeType } from "@/types";
+import { ChallengeAmount, ChallengeCategory } from "@/types";
 import AmountItem from "./AmountItem";
 import AddTabBtn from "./AddTabBtn";
 import { DragDropProvider } from "@dnd-kit/react";
@@ -24,11 +24,10 @@ interface AmountsContainerProps {
   ) => void;
   activeAmountId: number;
   brokerId: number;
-  selectedCategory: ChallengeType | undefined;
-  categories: ChallengeType[];
-  defaultCategories: ChallengeType[];
+  selectedCategory: ChallengeCategory | undefined;
+  categories: ChallengeCategory[];
+  defaultCategories: ChallengeCategory[];
   amountCurrencies?: Array<{value:string,label:string}>;
-  locale: string;
 }
 
 export default function AmountsContainer({
@@ -42,7 +41,6 @@ export default function AmountsContainer({
   categories,
   defaultCategories,
   amountCurrencies,
-  locale,
 }: AmountsContainerProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -108,7 +106,6 @@ export default function AmountsContainer({
           {optimisticAmounts.map((amount, index) => (
             <AmountItem
               key={amount.id}
-              locale={locale}
               amount={amount}
               index={index}
               isEditingHiddenState={isEditingHiddenState}

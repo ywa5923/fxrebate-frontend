@@ -1,13 +1,13 @@
 import { cn } from "@/lib/utils";
-import { ChallengeType } from "@/types";
+import { ChallengeCategory } from "@/types";
 import { X } from "lucide-react";
 import { useSortable } from "@dnd-kit/react/sortable";
 
 interface CategoryItemProps {
-  category: ChallengeType;
+  category: ChallengeCategory;
   index: number;
   isEditingHiddenState: boolean;
-  handleCategoryClick: (category: ChallengeType) => void;
+  handleCategoryClick: (category: ChallengeCategory) => void;
   openDeleteConfirmation: (
     type: "category" | "step" | "amount",
     id: number,

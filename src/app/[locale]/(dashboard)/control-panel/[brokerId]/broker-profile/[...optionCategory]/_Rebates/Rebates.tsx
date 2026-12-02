@@ -1,5 +1,5 @@
 import { DynamicMatrix } from "@/components/ui/DynamicMatrix";
-import { ColumnHeader, RowHeader, MatrixCell } from "@/types";
+import type { ColumnHeader, RowHeader, MatrixCell } from "@/types/RebateMatrix";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Settings} from "lucide-react";
 import { cn } from "@/lib/utils"

@@ -2,7 +2,7 @@
 
 ## Context
 
-Fișiere analizate: `ChallengeCategories.tsx`, `StaticMatrix.tsx`, `loadMatrixData.ts`.
+Fișiere analizate: `ChallengeMatrixController.tsx`, `StaticMatrix.tsx`, `loadMatrixData.ts`.
 
 Analiza este statică. Nu au fost executate teste și nu au fost inspectate implementările `apiClient`, `createEmptyMatrix`, tipurile complete sau endpointurile Laravel. Păstrăm arhitectura existentă și corectăm întâi problemele funcționale.
 
@@ -36,7 +36,7 @@ La cleanup invalidează requestul. Opțional folosește `AbortController` dacă 
 
 ### 2. Izolarea state-ului fiecărei matrici
 
-- [ ] Adaugă o cheie stabilă pe `StaticMatrix` în `ChallengeCategories`.
+- [ ] Adaugă o cheie stabilă pe `StaticMatrix` în `ChallengeMatrixController`.
 
 ```tsx
 key={JSON.stringify([
@@ -217,7 +217,7 @@ Exemplu: cinci amounts din același step necesită acum 10 requesturi; cu header
 
 ```text
 ChallengeMatrix/
-  ChallengeCategories.tsx
+  ChallengeMatrixController.tsx
   StaticMatrix.tsx
   MatrixGrid.tsx
   MatrixCell.tsx

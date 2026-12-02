@@ -1,10 +1,10 @@
 "use client";
 
-import { ChallengeType,ChallengeStep,ChallengeAmount} from "@/types";
-import {  useState } from "react";
-import StaticMatrix from "@/components/ChallengeMatrix/StaticMatrix";
+import { ChallengeCategory,ChallengeStep,ChallengeAmount} from "@/types";
+import { type SyntheticEvent, useRef, useState, useTransition, type ReactNode } from "react";
+import { MatrixEditorGuard } from "./MatrixEditorGuard";
 import AddTabBtn from "@/components/ChallengeMatrix/AddTabBtn";
-import { useParams, useRouter } from "next/navigation";
+import { usePathname, useSearchParams, useRouter } from "next/navigation";
 import { apiClient } from "@/lib/api-client";
 import { ErrorMode, UseTokenAuth } from "@/lib/enums";
 import { toast } from "sonner";
@@ -24,9 +24,11 @@ import StepsContainer from "./StepsContainer";
 import AmountsContainer from "./AmountsContainer";
 
 
-interface ChallengeCategoriesProps {
-  categories: ChallengeType[];
-  defaultCategories?: ChallengeType[];
+export interface ChallengeMatrixControllerProps {
+  selection: { categoryId?: number; stepId?: number; amountId?: number };
+  children: ReactNode;
+  categories: ChallengeCategory[];
+  defaultCategories?: ChallengeCategory[];
   brokerId?: number ;
   type: "challenge" | "placeholder";
   is_admin: boolean;
@@ -35,128 +37,105 @@ interface ChallengeCategoriesProps {
   amountCurrencies?: Array<{value:string,label:string}>;
 }
 
-type ChallengeState = {
-  categoryId: number | null;
-  stepId: number | null;
-  amountId: number | null;
-};
-
 type DeleteConfirmation = {
   type: "category" | "step" | "amount";
   id: number;
   name: string;
 } | null;
 
-function ChallengeCategories({ categories, defaultCategories, brokerId, type, is_admin, can_edit = true, can_manage = true, amountCurrencies }: ChallengeCategoriesProps) {
-  //const [hiddenState, setHiddenState] = useLocalStorage<HiddenState>("hidden-challenge-state", { categories: [], steps: [], amounts: [] });
+function ChallengeMatrixController({ categories, defaultCategories, brokerId, type, can_manage = true, amountCurrencies, selection: challengeState, children }: ChallengeMatrixControllerProps) {
   const [isEditingHiddenState, setIsEditingHiddenState] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState<DeleteConfirmation>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [pending, startTransition] = useTransition();
+  const guard = useRef<(() => "busy" | "dirty" | "ready") | null>(null);
   const router = useRouter();
-  const [challengeState, setChallengeState] = useState<ChallengeState>(() => {
-    const firstCategory = categories[0];
-    if (!firstCategory) {
-      return { categoryId: null, stepId: null, amountId: null };
+  const pathname = usePathname();
+  const query = useSearchParams();
+  const selectedCategory = categories.find(c => c.id === challengeState.categoryId);
+  const categoriesNotInBrokerList = defaultCategories?.filter(c => !categories.some(b => b.slug === c.slug)) ?? [];
+  function guardTabInteraction(event: SyntheticEvent) {
+    if (guard.current?.() === "busy" || isDeleting) {
+      event.preventDefault();
+      event.stopPropagation();
     }
-    return {
-      categoryId: firstCategory.id,
-      stepId: firstCategory.steps[0]?.id || null,
-      amountId: firstCategory.amounts[0]?.id || null,
-    };
-  });
+  }
 
-  const params = useParams();
-  const locale = (params?.locale as string) || "en";
-
-   //categories are broker categories, for type=placeholder, the categories are the default categories
- const categoriesNotInBrokerList = defaultCategories?.filter((cat) => !categories.some((c) => c.slug === cat.slug)) ?? [];
-
-  const selectedCategory = categories.find((cat) => cat.id === challengeState.categoryId);
-  const selectedStepSlug = selectedCategory?.steps.find((s) => s.id === challengeState.stepId)?.slug;
-  const selectedAmountNumber = selectedCategory?.amounts.find((a) => a.id === challengeState.amountId)?.amount??0;
-  const selectedAmountCurrency = selectedCategory?.amounts.find((a) => a.id === challengeState.amountId)?.currency??"";
-
-  const derivedState = {
-    selectedCategory: selectedCategory,
-    steps: selectedCategory?.steps || [],
-    amounts: selectedCategory?.amounts || [],
-    stepSlug: selectedStepSlug,
-    canShowMatrix: Boolean(selectedStepSlug && challengeState.stepId && challengeState.amountId && challengeState.categoryId)
-  };
-
-
-
-  const handleCategoryClick = (category: ChallengeType) => {
-    if (category.id === challengeState.categoryId) return;
-
-    setChallengeState({
-      categoryId: category.id,
-      stepId: category.steps[0]?.id || null,
-      amountId: category.amounts[0]?.id || null,
-    });
-  };
-
-  const handleStepClick = (step: ChallengeStep) => {
-    if (step.id === challengeState.stepId) return;
-
-    setChallengeState(prev => ({
-      ...prev,
-      stepId: step.id,
-      amountId: derivedState.selectedCategory?.amounts[0]?.id || null,
-    }));
-  };
-
-  const handleAmountClick = (amount: ChallengeAmount) => {
-    if (amount.id === challengeState.amountId) return;
-    setChallengeState(prev => ({ ...prev, amountId: amount.id }));
-  };
+  function canLeave() {
+    const status = guard.current?.();
+    return status !== "busy" && (status !== "dirty" || window.confirm("Discard unsaved matrix changes?"));
+  }
+  function navigate(categoryId?: number, stepId?: number, amountId?: number) {
+    if (isDeleting || !canLeave()) return;
+    const next = new URLSearchParams(query.toString());
+    for (const [key, id] of Object.entries({ categoryId, stepId, amountId: type === "placeholder" ? undefined : amountId })) {
+      if (id == null) next.delete(key);
+      else next.set(key, String(id));
+    }
+    startTransition(() => router.replace(pathname + "?" + next.toString(), { scroll: false }));
+  }
+  function handleCategoryClick(category: ChallengeCategory) {
+    if (category.id !== challengeState.categoryId || pending)
+      navigate(category.id, category.steps[0]?.id, category.steps.length ? category.amounts[0]?.id : undefined);
+  }
+  function handleStepClick(step: ChallengeStep) {
+    if (step.id !== challengeState.stepId || pending)
+      navigate(selectedCategory?.id, step.id, selectedCategory?.amounts[0]?.id);
+  }
+  function handleAmountClick(amount: ChallengeAmount) {
+    if (challengeState.stepId && (amount.id !== challengeState.amountId || pending))
+      navigate(selectedCategory?.id, challengeState.stepId, amount.id);
+  }
 
   const openDeleteConfirmation = (type: "category" | "step" | "amount", id: number, name: string) => {
     setDeleteConfirmation({ type, id, name });
   };
 
   const handleConfirmDelete = async () => {
-    if (!deleteConfirmation) return;
+    if (!deleteConfirmation || !can_manage || !canLeave()) return;
     setIsDeleting(true);
 
     const { type: deleteType, id } = deleteConfirmation;
     let deleteUrl = "";
-    let paramName = "";
+
 
     switch (deleteType) {
       case "category":
         deleteUrl = `/challenges/category/${brokerId}?category_id=${id}`;
-        paramName = "category_id";
         break;
       case "step":
         deleteUrl = `/challenges/step/${brokerId}?step_id=${id}`;
-        paramName = "step_id";
         break;
       case "amount":
         deleteUrl = `/challenges/amount/${brokerId}?amount_id=${id}`;
-        paramName = "amount_id";
         break;
     }
 
-    const deleteResponse = await apiClient<any>(deleteUrl, UseTokenAuth.Yes, {
-      method: "DELETE",
-    }, ErrorMode.Return);
+    try {
+      const deleteResponse = await apiClient<unknown>(deleteUrl, UseTokenAuth.Yes, {
+        method: "DELETE",
+      }, ErrorMode.Return);
 
-    if (deleteResponse.success) {
-      toast.success(`${deleteType.charAt(0).toUpperCase() + deleteType.slice(1)} removed successfully`);
-      router.refresh();
-    } else {
-      toast.error(deleteResponse.message);
+      if (deleteResponse.success) {
+        toast.success(`${deleteType.charAt(0).toUpperCase() + deleteType.slice(1)} removed successfully`);
+        router.refresh();
+      } else {
+        toast.error(deleteResponse.message);
+      }
+    } catch {
+      toast.error("Failed to remove tab");
+    } finally {
+      setIsDeleting(false);
+      setDeleteConfirmation(null);
     }
-
-    setIsDeleting(false);
-    setDeleteConfirmation(null);
   };
 
   if (!categories.length) {
     return (
       <div className="flex items-center justify-center px-4 py-16">
-        <div className="text-gray-500 dark:text-gray-400">No categories</div>
+        <div className="text-gray-500 dark:text-gray-400">No categories
+          {type === "challenge" && can_manage && <AddTabBtn tabType="category" categories={categoriesNotInBrokerList} addApiUrl={`/challenges/category/${brokerId}`} />}
+        </div>
       </div>
     );
   }
@@ -164,6 +143,7 @@ function ChallengeCategories({ categories, defaultCategories, brokerId, type, is
   return (
     <div className="flex items-center justify-center px-2 sm:px-4 py-6 sm:py-8">
       <div className="w-full max-w-[1400px]">
+        <div onPointerDownCapture={guardTabInteraction} onKeyDownCapture={guardTabInteraction} onClickCapture={guardTabInteraction}>
 
         {/* Header */}
         <div className="text-center mb-8">
@@ -200,15 +180,15 @@ function ChallengeCategories({ categories, defaultCategories, brokerId, type, is
            activeCategoryId={challengeState.categoryId ?? 0} />
 
           {/* STEP 2: Steps */}
-          {derivedState.selectedCategory && derivedState.steps.length > 0 ? (
+          {selectedCategory && selectedCategory.steps.length > 0 ? (
             <StepsContainer
-              steps={derivedState.steps}
+              steps={selectedCategory.steps}
               isEditingHiddenState={isEditingHiddenState}
               handleStepClick={handleStepClick}
               openDeleteConfirmation={openDeleteConfirmation}
               activeStepId={challengeState.stepId ?? 0}
               brokerId={brokerId ?? 0}
-              selectedCategory={derivedState.selectedCategory}
+              selectedCategory={selectedCategory}
               categories={categories}
               defaultCategories={defaultCategories ?? []}
             />
@@ -216,11 +196,11 @@ function ChallengeCategories({ categories, defaultCategories, brokerId, type, is
             <div className="min-h-[48px] md:min-h-[56px] flex items-center justify-center px-2">
               <div className="flex flex-wrap justify-center items-center gap-2 w-full">
                 <span className="text-xs md:text-sm text-gray-500 dark:text-gray-400 text-center">
-                  {derivedState.selectedCategory ? "No steps available" : "Select a category first"}
+                  {selectedCategory ? "No steps available" : "Select a category first"}
                 </span>
                 {isEditingHiddenState && (
                   <span className="inline-flex flex-shrink-0 self-center">
-                    <AddTabBtn tabType="step" selectedCategory={derivedState.selectedCategory} categories={categories} defaultCategories={defaultCategories} addApiUrl={`/challenges/step/${brokerId ?? 0}`} />
+                    <AddTabBtn tabType="step" selectedCategory={selectedCategory} categories={categories} defaultCategories={defaultCategories} addApiUrl={`/challenges/step/${brokerId ?? 0}`} />
                   </span>
                 )}
               </div>
@@ -228,68 +208,38 @@ function ChallengeCategories({ categories, defaultCategories, brokerId, type, is
           )}
 
           {/* STEP 3: Amounts */}
-          {type === "challenge" && derivedState.selectedCategory && derivedState.amounts.length > 0 ? (
+          {type === "challenge" && (selectedCategory && selectedCategory.amounts.length > 0 ? (
             <AmountsContainer
-              amounts={derivedState.amounts}
+              amounts={selectedCategory.amounts}
               isEditingHiddenState={isEditingHiddenState}
               handleAmountClick={handleAmountClick}
               openDeleteConfirmation={openDeleteConfirmation}
               activeAmountId={challengeState.amountId ?? 0}
               brokerId={brokerId ?? 0}
-              selectedCategory={derivedState.selectedCategory}
+              selectedCategory={selectedCategory}
               categories={categories}
               defaultCategories={defaultCategories ?? []}
               amountCurrencies={amountCurrencies}
-              locale={locale}
             />
           ) : (
             <div className="min-h-[40px] md:min-h-[48px] flex items-center justify-center px-2">
               <div className="flex flex-wrap justify-center items-center gap-2 w-full">
                 <span className="text-xs md:text-sm text-gray-500 dark:text-gray-400 text-center">
-                  {derivedState.selectedCategory ? "No amounts available" : "Select a category first"}
+                  {selectedCategory ? "No amounts available" : "Select a category first"}
                 </span>
                 {isEditingHiddenState && (
                   <span className="inline-flex flex-shrink-0 self-center">
-                    <AddTabBtn tabType="amount" selectedCategory={derivedState.selectedCategory} categories={categories} defaultCategories={defaultCategories ?? []} addApiUrl={`/challenges/amount/${brokerId ?? 0}`} />
+                    <AddTabBtn tabType="amount" selectedCategory={selectedCategory} categories={categories} defaultCategories={defaultCategories ?? []} addApiUrl={`/challenges/amount/${brokerId ?? 0}`} />
                   </span>
                 )}
               </div>
             </div>
-          )}
+          ))}
+        </div>
+        </div>
 
-          {/* STEP 4: Matrix area */}
-          <div className="min-h-[250px] md:min-h-[300px] flex items-center justify-center">
-            {derivedState.canShowMatrix ? (
-              <div className="w-full min-h-[300px]">
-                <StaticMatrix
-                  brokerId={brokerId}
-                  categoryId={challengeState.categoryId!}
-                  stepId={challengeState.stepId!}
-                  stepSlug={derivedState.stepSlug!}
-                  amountId={challengeState.amountId??null}
-                  amountNumber={Number(selectedAmountNumber)}
-                  amountCurrency={selectedAmountCurrency}
-                  zoneId={null}
-                  language="en"
-                  type={type}
-                  is_admin={is_admin}
-                  can_edit={can_edit}
-                  locale={locale}
-                />
-              </div>
-            ) : (
-              <div className="w-full flex justify-center px-4">
-                <div className="bg-yellow-50 dark:bg-yellow-900/20 border-2 border-yellow-400 dark:border-yellow-600 rounded-lg p-4 max-w-md">
-                  <div className="text-xs md:text-sm text-yellow-800 dark:text-yellow-200 text-center">
-                    {!challengeState.stepId && "Please select a step"}
-                    {challengeState.stepId && !challengeState.amountId && "Please select an amount"}
-                    {challengeState.stepId && challengeState.amountId && !derivedState.stepSlug && "Step configuration incomplete"}
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
+        <div className="mt-4 md:mt-6 min-h-[250px] md:min-h-[300px]" inert={pending || isDeleting} aria-busy={pending}>
+            <MatrixEditorGuard.Provider value={guard}>{children}</MatrixEditorGuard.Provider>
         </div>
       </div>
 
@@ -300,7 +250,7 @@ function ChallengeCategories({ categories, defaultCategories, brokerId, type, is
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             <AlertDialogDescription>
               You are about to remove the {deleteConfirmation?.type}{" "}
-              <span className="font-semibold text-foreground">"{deleteConfirmation?.name}"</span>.
+              <span className="font-semibold text-foreground">&quot;{deleteConfirmation?.name}&quot;</span>.
               This action will delete all related tables records.
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -320,4 +270,4 @@ function ChallengeCategories({ categories, defaultCategories, brokerId, type, is
   );
 }
 
-export default ChallengeCategories;
+export default ChallengeMatrixController;

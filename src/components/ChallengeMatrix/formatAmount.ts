@@ -1,7 +1,9 @@
+export const MATRIX_LANGUAGE = "en";
+
 export function formatAmount(
   amount: string,
   currency: string | null,
-  locale: string,
+  language: string = MATRIX_LANGUAGE,
 ) {
   const value = Number(amount);
   if (Number.isNaN(value)) {
@@ -10,13 +12,13 @@ export function formatAmount(
 
   try {
     if (!currency) {
-      return new Intl.NumberFormat(locale, {
+      return new Intl.NumberFormat(language, {
         minimumFractionDigits: 0,
         maximumFractionDigits: 0,
       }).format(value);
     }
 
-    return new Intl.NumberFormat(locale, {
+    return new Intl.NumberFormat(language, {
       style: "currency",
       currency,
       minimumFractionDigits: 0,

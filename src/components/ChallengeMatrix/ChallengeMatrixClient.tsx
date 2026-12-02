@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, useEffect,  useState } from "react";
+import { type CSSProperties, useContext, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -25,76 +25,53 @@ import {
 } from "@/components/ui/alert-dialog";
 import CopyBtn from "@/components/ChallengeMatrix/CopyBtn";
 import { PreviousValues } from "@/components/ChallengeMatrix/PreviousValues";
-import {
-  MatrixLoadingOverlay,
-  MatrixSkeleton,
-} from "@/components/ChallengeMatrix/MatrixLoading";
-import { loadMatrixData } from "@/components/ChallengeMatrix/loadMatrixData";
-import {
-  ColumnHeader,
-  RowHeader,
-  StaticMatrixCell,
-  StaticMatrixData,
-} from "@/types/Matrix";
-
+import type { RowHeader, StaticMatrixCell } from "./types";
+import type { ChallengeMatrixExtraData } from "@/types";
+import type { MatrixEditorParams } from "./ChallengeMatrixServer";
+import type { LoadMatrixDataResult } from "./loadMatrixData";
+import { MatrixEditorGuard } from "./MatrixEditorGuard";
+import { saveMatrixAction, cloneMatrixAction, publishMatrixAction } from "./matrix-actions";
 import { toast } from "sonner";
-import { ChallengeMatrixExtraData, ChalengeData } from "@/types";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
-import { apiClient } from "@/lib/api-client";
-import logger from "@/lib/logger";
-import { ErrorMode, UseTokenAuth } from "@/lib/enums";
 import { isValidUrl } from "@/lib/isValidUrl";
 import { formatAmount } from "./formatAmount";
+import { getColumnGroups, indexCells, updateGroup, type ColumnGroup } from "./columnSpans";
 
-interface StaticMatrixProps {
-  brokerId?: number | undefined;
-  categoryId: number;
-  stepId: number;
-  stepSlug: string;
-  amountId: number | null;
-  amountNumber: number;
-  amountCurrency: string;
-  zoneId: string | null;
-  language: string;
-  type: "challenge" | "placeholder";
-  is_admin: boolean;
-  can_edit?: boolean;
-  locale: string;
-}
+type Snapshot = Extract<LoadMatrixDataResult, { success: true }>;
+type Operation = "save" | "clone" | "publish";
 
-export default function StaticMatrix({
-  brokerId,
-  categoryId,
-  stepId,
-  stepSlug,
-  amountId,
-  amountNumber,
-  amountCurrency,
-  language = "en",
-  type = "challenge",
-  zoneId = null,
-  is_admin = false,
-  can_edit = true,
-  locale = "en",
-}: StaticMatrixProps) {
-  const log = logger.child("components/ui/StaticMatrix");
+export default function ChallengeMatrixClient({
+  brokerId, categoryId, stepId, stepSlug, amountId, amountNumber, amountCurrency,
+  type, is_admin, can_edit, language, initial,
+}: MatrixEditorParams & { initial: Snapshot }) {
+  // A clean editor renders server props directly. A dirty editor owns its snapshot until save.
+  const [draft, setDraft] = useState<Snapshot | null>(null);
+  const { columnHeaders, rowHeaders, matrixData, matrixExtraData, isPublished, isEmptyMatrix, isPlaceholder } = draft ?? initial;
+  const hasChanges = draft !== null;
+  const setMatrixData = (update: (prev: StaticMatrixCell[][]) => StaticMatrixCell[][]) =>
+    setDraft(prev => ({ ...(prev ?? initial), matrixData: update((prev ?? initial).matrixData) }));
+  const setMatrixExtraData = (update: (prev: ChallengeMatrixExtraData) => ChallengeMatrixExtraData) =>
+    setDraft(prev => ({ ...(prev ?? initial), matrixExtraData: update((prev ?? initial).matrixExtraData) }));
 
-  const [columnHeaders, setColumnHeaders] = useState<ColumnHeader[]>([]);
-  const [rowHeaders, setRowHeaders] = useState<RowHeader[]>([]);
-  const [matrixData, setMatrixData] = useState<StaticMatrixData>({});
-  const [saving, setSaving] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [isPlaceholder, setIsPlaceholder] = useState(false);
-  const [showValidation, setShowValidation] = useState(false);
-  const [
-    matrixExtraData,
-    setMatrixExtraData,
-  ] = useState<ChallengeMatrixExtraData | null>(null);
-  const [isPublished, setIsPublished] = useState<boolean | null>(true);
-  const [publishing, setPublishing] = useState(false);
-  const [hasChanges, setHasChanges] = useState(false);
-  const [isEmptyMatrix, setIsEmptyMatrix] = useState(false);
+  const router = useRouter();
+  const [refreshing, startRefresh] = useTransition();
+  const [operation, setOperation] = useState<Operation | null>(null);
+  const lock = useRef(false);
+  const mounted = useRef(false);
+  const busy = refreshing || operation !== null;
+  const guard = useContext(MatrixEditorGuard);
+  useLayoutEffect(() => {
+    mounted.current = true;
+    if (guard) guard.current = () => busy || lock.current ? "busy" : hasChanges ? "dirty" : "ready";
+    return () => {
+      mounted.current = false;
+      if (guard) guard.current = null;
+    };
+  }, [guard, busy, hasChanges]);
+  const publicEditing = type === "challenge" && is_admin;
+  const saving = operation === "save";
+  const [copiedCells, setCopiedCells] = useState<Set<string>>(new Set());
 
   // URL validation for the affiliate link inputs (checked on save)
   const [linkErrors, setLinkErrors] = useState({
@@ -103,227 +80,85 @@ export default function StaticMatrix({
   });
   const [showLinkErrorDialog, setShowLinkErrorDialog] = useState(false);
 
-  const togglePublish = async (published: boolean) => {
-    if (isEmptyMatrix) {
-      toast.error(
-        "Please save the table data first before changing the visibility.",
-      );
-      return;
-    }
-
+  async function mutate(kind: Operation, run: () => Promise<{ success: boolean; message?: string }>, message: string) {
+    if (!can_edit || busy || lock.current || (kind !== "save" && hasChanges)) return;
+    lock.current = true;
+    setOperation(kind);
     try {
-      setPublishing(true);
-      const response = await apiClient<any>(
-        `/challenges/${brokerId}/publish`,
-        UseTokenAuth.Yes,
-        {
-          method: "POST",
-          body: JSON.stringify({
-            category_id: categoryId,
-            step_id: stepId,
-            amount_id: amountId,
-            is_published: published,
-          }),
-        },
-        ErrorMode.Return,
-      );
-
-      if (!response.success) {
-        toast.error(
-          published
-            ? "Failed to publish table"
-            : "Failed to set table as draft",
-        );
-        log.error("togglePublish", {
-          error: response.message,
-          brokerId,
-          categoryId,
-          stepId,
-          amountId,
-          published,
-        });
+      const result = await run();
+      if (!mounted.current) return;
+      if (!result.success) {
+        toast.error(result.message ?? "Matrix update failed");
         return;
       }
-
-      setIsPublished(published);
-      toast.success(
-        published ? "Table is now live" : "Table reverted to draft",
-      );
-      router.refresh();
-    } catch (error) {
-      toast.error("Network error while updating");
-      log.error("togglePublish", {
-        error,
-        brokerId,
-        categoryId,
-        stepId,
-        amountId,
-        published,
+      toast.success(message);
+      startRefresh(() => {
+        setDraft(null);
+        setCopiedCells(new Set());
+        router.refresh();
       });
+    } catch {
+      if (mounted.current) toast.error("Network error while updating matrix");
     } finally {
-      setPublishing(false);
+      lock.current = false;
+      if (mounted.current) setOperation(null);
     }
-  };
+  }
 
-  const handleCloneMatrixForAllAmounts = async () => {
-    let cloneApiUrl = `/challenges/${brokerId}/clone`;
-    let cloneApiResponse = await apiClient<any>(
-      cloneApiUrl,
-      UseTokenAuth.Yes,
-      {
-        method: "POST",
-        body: JSON.stringify({
-          category_id: categoryId,
-          step_id: stepId,
-          amount_id: amountId,
-        }),
-      },
-      ErrorMode.Return,
-    );
-    if (!cloneApiResponse.success) {
-      // Show the detailed API error only outside production
-      toast.error(
-        process.env.NODE_ENV !== "production"
-          ? cloneApiResponse.message
-          : "Failed to clone matrix",
-      );
+  function togglePublish(published: boolean) {
+    if (!is_admin || !brokerId || !amountId || type !== "challenge") return;
+    if (isEmptyMatrix) {
+      toast.error("Please save the table data first before changing the visibility.");
       return;
     }
-    toast.success("Matrix cloned successfully");
-    router.refresh();
-  };
+    return mutate("publish", () => publishMatrixAction(brokerId, {
+      category_id: categoryId, step_id: stepId, amount_id: amountId, is_published: published,
+    }), published ? "Table is now live" : "Table reverted to draft");
+  }
 
-  // Track which cells were copied so the copy button remains visible and green
-  // Key format: `${rowIndex}-${colIndex}`
-  const [copiedCells, setCopiedCells] = useState<Set<string>>(new Set());
-  const router = useRouter();
+  function handleCloneMatrixForAllAmounts() {
+    if (!brokerId || !amountId || type !== "challenge") return;
+    return mutate("clone", () => cloneMatrixAction(brokerId, {
+      category_id: categoryId, step_id: stepId, amount_id: amountId,
+    }), "Matrix cloned successfully");
+  }
 
-  const formatText = (value: string | null | undefined): string => {
-    if (value == null) return "";
-    return String(value);
-  };
-
-  // Validation helpers (applies only when is_admin is false)
   const isValueEmpty = (value: string | null | undefined): boolean => {
     if (value == null) return true;
     return String(value).trim() === "";
   };
 
-  const isCellEmpty = (cell: StaticMatrixCell): boolean => {
-    // Validate broker value only (public_value is for admin)
-    return isValueEmpty(cell?.value);
-  };
-
-  // Fetch headers and initial data when step changes
-  const loadHeadersAndData = async () => {
-    if (!stepSlug || !categoryId || !stepId) {
-      setColumnHeaders([]);
-      setRowHeaders([]);
-      setMatrixData({});
-      return;
+  function renderCellGroup(row: RowHeader, { columns, entries }: ColumnGroup) {
+    const groupKey = JSON.stringify([row.slug, columns[0].slug]);
+    if (!entries.length) {
+      return <div key={groupKey} className="p-2 min-h-[4rem] text-sm text-gray-400">No data</div>;
     }
-    setLoading(true);
+    const cells = entries.map(entry => entry.cell);
+    const field = publicEditing ? "public_value" : "value";
+    const mixed = cells.some(cell => (cell[field] ?? "") !== (cells[0][field] ?? ""));
+    const rawValue = mixed ? "" : cells[0][field] ?? "";
+    const isPercentage = row.is_percentage;
+    const label = [row.name, ...columns.map(column => column.name)].join(" / ");
+    const showCopy = publicEditing && (copiedCells.has(groupKey) ||
+      cells.some(cell => cell.is_updated_entry || cell.has_copied_public_value));
+    const showHints = !isPlaceholder && cells.some(cell => cell.placeholder !== cells[0].placeholder);
+    const placeholderText = isPlaceholder ? "Enter placeholder value" : cells[0].placeholder ?? "Enter text";
 
-    try {
-      const result = await loadMatrixData({
-        brokerId,
-        categoryId,
-        stepId,
-        stepSlug,
-        amountId,
-        zoneId,
-        language,
-        type,
-        is_admin,
-      });
-
-      if (!result.success) return;
-
-      setColumnHeaders(result.columnHeaders);
-      setRowHeaders(result.rowHeaders);
-      setIsPlaceholder(result.isPlaceholder);
-      setIsPublished(result.isPublished);
-      setHasChanges(false);
-      setMatrixExtraData(result.matrixExtraData);
-      setMatrixData(result.matrixData);
-      setIsEmptyMatrix(result.isEmptyMatrix);
-    } catch (e) {
-      log.error("Failed to load headers or data", { error: e });
-      setColumnHeaders([]);
-      setRowHeaders([]);
-    } finally {
-      setLoading(false);
+    function edit(value: string) {
+      setMatrixData(prev => updateGroup(prev, entries, cell => publicEditing
+        ? { ...cell, public_value: value, is_updated_entry: false }
+        : { ...cell, value }));
     }
-  };
 
-  useEffect(() => {
-    loadHeadersAndData();
-  }, [language, categoryId, stepId, amountId, zoneId, stepSlug]);
+    function copyBrokerValues() {
+      setMatrixData(prev => updateGroup(prev, entries, cell => isValueEmpty(cell.value)
+        ? cell : { ...cell, public_value: cell.value, is_updated_entry: false }));
+      setCopiedCells(prev => new Set(prev).add(groupKey));
+    }
 
-  const updateCellValue = (
-    rowIndex: number,
-    colIndex: number,
-    value: string,
-  ) => {
-    setMatrixData((prev) => {
-      const next: StaticMatrixData = { ...prev };
-
-      const row = [...(next[rowIndex] || [])];
-      const cell = { ...(row[colIndex] || {}) } as StaticMatrixCell;
-
-      if ((is_admin && type === "challenge" && !isPlaceholder)) {
-        // In admin mode, update public_value
-        cell.public_value = value;
-        cell.is_updated_entry = false;
-      } else {
-        // In normal mode, update value
-        cell.value = value;
-      }
-
-      row[colIndex] = cell;
-      next[rowIndex] = row;
-      return next;
-    });
-    setHasChanges(true);
-  };
-
-  const CopyValueToPublicValue = (rowIndex: number, colIndex: number) => {
-    setMatrixData((prev) => {
-      const next: StaticMatrixData = { ...prev };
-      const row = [...(next[rowIndex] || [])];
-      const cell = { ...(row[colIndex] || {}) } as StaticMatrixCell;
-      cell.public_value = cell.value;
-      cell.is_updated_entry = false;
-      row[colIndex] = cell;
-      next[rowIndex] = row;
-      return next;
-    });
-  };
-
-  const renderFormField = (
-    cell: StaticMatrixCell,
-    rowIndex: number,
-    colIndex: number,
-    isPlaceholder: boolean,
-    isPercentage: boolean,
-    showError: boolean,
-  ) => {
-    // In admin mode or placeholder mode, use public_value for input, otherwise use value
-    const sourceValue = is_admin && type === "challenge" ? cell.public_value : cell.value;
-    // Values are plain text from the API
-    const rawValue = sourceValue ?? "";
-    let placeholderText =
-      type === "placeholder"
-        ? "Enter placeholder value"
-        : String(cell?.placeholder ?? "Enter text");
-
-    const asString = (v: unknown) =>
-      v === undefined || v === null ? "" : String(v);
-
-    //only for isPercentage cells, calculate the amount
     let calculatedAmount: number | null = null;
 
-    if (isPercentage) {
+    if (isPercentage && String(rawValue).trim()) {
       const numericValue = Number(rawValue);
       if (Number.isFinite(numericValue)) {
         calculatedAmount = (numericValue * amountNumber) / 100;
@@ -331,19 +166,21 @@ export default function StaticMatrix({
     }
 
     return (
-      <div className="space-y-1 w-full h-full flex flex-col">
+      <div
+        key={groupKey}
+        style={{ gridColumn: `span ${cells.length}` }}
+        className="p-2 min-h-[4rem] flex min-w-0 flex-col gap-1"
+      >
         <div className="flex items-center gap-2">
           <div className="relative flex-1 min-w-0">
             <Input
-              value={asString(rawValue)}
-              onChange={(e) =>
-                updateCellValue(rowIndex, colIndex, e.target.value)
-              }
-              placeholder={placeholderText}
+              aria-label={label}
+              value={rawValue}
+              onChange={event => edit(event.target.value)}
+              placeholder={mixed ? "Multiple values" : showHints ? "Enter text" : placeholderText}
               className={cn(
                 "flex-1 h-full min-h-[2.5rem] min-w-0",
                 isPercentage && "pr-14",
-                !is_admin && showError && "border-red-500",
               )}
             />
             {isPercentage && type === "challenge" && (
@@ -354,215 +191,69 @@ export default function StaticMatrix({
           </div>
           {isPercentage && type === "challenge" && calculatedAmount !== null && (
             <span className="inline-flex items-center rounded-md bg-white px-2 py-1 text-xs font-semibold tabular-nums text-emerald-800 whitespace-nowrap shadow-sm dark:bg-white dark:text-emerald-800">
-              {formatAmount(String(calculatedAmount), amountCurrency, locale)}
+              {formatAmount(String(calculatedAmount), amountCurrency, language)}
             </span>
           )}
-          {/* Admin-only: show copy button when cell is updated OR already copied.
-              After click, keep it visible and green for subsequent clicks. */}
-          {(() => {
-            const cellKey = `${rowIndex}-${colIndex}`;
-            const shouldShowCopy =
-              (is_admin &&
-                !isPlaceholder &&
-                (!!cell.is_updated_entry || copiedCells.has(cellKey))) ||
-              cell.has_copied_public_value;
-            if (!shouldShowCopy) return null;
-            const isGreen = copiedCells.has(cellKey) || cell.has_copied_public_value;
-              
-            return (
-              <CopyBtn
-                isGreen={!!isGreen}
-                onClick={() => {
-                  if (!cell?.value) return;
-                  CopyValueToPublicValue(rowIndex, colIndex);
-                  setCopiedCells((prev) => {
-                    const next = new Set(prev);
-                    next.add(cellKey);
-                    return next;
-                  });
-                }}
-              />
-            );
-          })()}
-        </div>
-        {!is_admin && showError && (
-          <div className="text-xs text-red-600 dark:text-red-400 min-h-[1rem]">
-            This field is required
-          </div>
-        )}
-        {is_admin && !isPlaceholder && (
-          <div className="space-y-1 flex flex-col gap-1 text-xs text-gray-500 dark:text-gray-400">
-            <div
-              className={cn("text-xs min-h-[1rem]", {
-                "text-red-500 dark:text-red-400": cell.is_updated_entry,
-              
-              })}
-            >Broker Value: {formatText(cell.value)}</div>
-             
-              {!isValueEmpty(cell.previous_value) && (
-                <PreviousValues
-                  label="Previous Value"
-                  previousValue={formatText(cell.previous_value)}
-                />
-              )}
-              {!isValueEmpty(cell.previous_public_value) && (
-                <PreviousValues
-                  label="Previous Public Value"
-                  previousValue={formatText(cell.previous_public_value)}
-                />
-              )}
-            
-          </div>
-        )}
-      </div>
-    );
-  };
-
-  const renderCell = (
-    cell: StaticMatrixCell,
-    rowIndex: number,
-    colIndex: number,
-    isPercentage: boolean,
-  ) => {
-    //const showError = !is_admin && showValidation && isCellEmpty(cell);
-    const showError = false;
-    return (
-      <div className="w-full h-full">
-        <div
-          key={cell.id ?? `${rowIndex}-${colIndex}-${cell.col_slug}`}
-          className="w-full h-full"
-        >
-          {renderFormField(
-            cell,
-            rowIndex,
-            colIndex,
-            isPlaceholder,
-            isPercentage,
-            showError,
+          {showCopy && cells.some(cell => !isValueEmpty(cell.value)) && (
+            <CopyBtn
+              isGreen={copiedCells.has(groupKey) || cells.every(cell => !!cell.has_copied_public_value)}
+              onClick={copyBrokerValues}
+            />
           )}
         </div>
+        {mixed && (
+          <div className="text-xs text-gray-600 dark:text-gray-300">
+            <p>Different values: {cells.map((cell, index) =>
+              `${columns[index].name}: ${cell[field] || "Empty"}`).join(" · ")}</p>
+            <button type="button" className="underline" onClick={() => edit("")}>
+              Clear all values in this field
+            </button>
+          </div>
+        )}
+        {showHints && !rawValue && (
+          <p className="text-xs text-gray-500">
+            {cells.map((cell, index) => cell.placeholder && `${columns[index].name}: ${cell.placeholder}`)
+              .filter(Boolean).join(" · ")}
+          </p>
+        )}
+        {publicEditing && cells.map((cell, index) => (
+          <div key={cell.col_slug} className="flex flex-col gap-1 text-xs text-gray-500 dark:text-gray-400">
+            <div className={cn("min-h-[1rem]", cell.is_updated_entry && "text-red-500 dark:text-red-400")}>
+              {cells.length > 1 && `${columns[index].name} · `}Broker Value: {cell.value}
+            </div>
+            <PreviousValues label="Previous Value" previousValue={cell.previous_value ?? null} />
+            <PreviousValues label="Previous Public Value" previousValue={cell.previous_public_value ?? null} />
+          </div>
+        ))}
       </div>
     );
-  };
+  }
 
   const handleSave = async () => {
-    if (!can_edit) {
-      return;
-    }
-    try {
-      setSaving(true);
-
-      // Check for empty cells if not admin
-      if (!is_admin) {
-        let hasEmptyCells = Object.values(matrixData).some((row) =>
-          row.some((cell: StaticMatrixCell) => isCellEmpty(cell)),
-        );
-
-        hasEmptyCells = false;
-
-        if (hasEmptyCells) {
-          // setShowValidation(true);
-          toast.error("Please fill in all required fields before saving");
-          return;
-        }
-      }
-
-      // Validate affiliate links: when not empty they must be valid URLs
-      if (type === "challenge") {
-        const affiliateLink =
-          (is_admin
-            ? matrixExtraData?.affiliate_link?.public_url
-            : matrixExtraData?.affiliate_link?.url) ?? "";
-        const masterLink =
-          (is_admin
-            ? matrixExtraData?.affiliate_master_link?.public_url
-            : matrixExtraData?.affiliate_master_link?.url) ?? "";
-
-        const errors = {
-          affiliate_link:
-            affiliateLink.trim() !== "" && !isValidUrl(affiliateLink),
-          affiliate_master_link:
-            masterLink.trim() !== "" && !isValidUrl(masterLink),
-        };
-        setLinkErrors(errors);
-
-        if (errors.affiliate_link || errors.affiliate_master_link) {
-          setShowLinkErrorDialog(true);
-          return;
-        }
-      }
-
-      const payload = {
-        category_id: categoryId,
-        step_id: stepId,
-        step_slug: stepSlug,
-        broker_id: brokerId ?? null,
-        is_placeholder: type === "placeholder",
-        ...(type === "challenge"
-          ? {
-              amount_id: amountId,
-            }
-          : {}),
-        matrix: matrixData,
-        ...(type === "challenge" &&
-          !isPlaceholder && {
-            affiliate_link: is_admin
-              ? matrixExtraData?.affiliate_link?.public_url
-              : matrixExtraData?.affiliate_link?.url,
-            evaluation_cost_discount: is_admin
-              ? matrixExtraData?.evaluation_cost_discount?.public_value
-              : matrixExtraData?.evaluation_cost_discount?.value,
-            affiliate_master_link: is_admin
-              ? matrixExtraData?.affiliate_master_link?.public_url
-              : matrixExtraData?.affiliate_master_link?.url,
-          }),
-        ...(type === "placeholder" && {
-          affiliate_link: matrixExtraData?.affiliate_link?.url,
-          evaluation_cost_discount:
-            matrixExtraData?.evaluation_cost_discount?.value,
-          affiliate_master_link: matrixExtraData?.affiliate_master_link?.url,
-        }),
+    if (!can_edit || busy) return;
+    const affiliateLink = publicEditing ? matrixExtraData.affiliate_link.public_url : matrixExtraData.affiliate_link.url;
+    const masterLink = publicEditing ? matrixExtraData.affiliate_master_link.public_url : matrixExtraData.affiliate_master_link.url;
+    if (type === "challenge") {
+      const errors = {
+        affiliate_link: Boolean(affiliateLink?.trim()) && !isValidUrl(affiliateLink!),
+        affiliate_master_link: Boolean(masterLink?.trim()) && !isValidUrl(masterLink!),
       };
-     
-
-      let saveUrl =
-        type === "placeholder"
-          ? "/challenges/matrix/placeholders"
-          : `/challenges/${brokerId}`;
-      const response = await apiClient<ChalengeData>(
-        saveUrl,
-        UseTokenAuth.Yes,
-        {
-          method: "POST",
-          body: JSON.stringify(payload),
-        },
-        ErrorMode.Return,
-      );
-
-      if (!response.success) {
-        // Show the detailed API error only outside production
-        toast.error(
-          process.env.NODE_ENV === "production"
-            ? "Failed to save matrix data"
-            : response.message,
-        );
+      setLinkErrors(errors);
+      if (errors.affiliate_link || errors.affiliate_master_link) {
+        setShowLinkErrorDialog(true);
         return;
       }
-
-      setHasChanges(false);
-      setIsEmptyMatrix(false);
-      setCopiedCells(new Set());
-      loadHeadersAndData();
-      toast.success("Matrix data saved successfully");
-   
-      //router.refresh();
-    } catch (e) {
-      
-      toast.error("Error saving matrix data");
-    } finally {
-      setSaving(false);
-      setShowValidation(true);
     }
+    const payload = {
+      category_id: categoryId, step_id: stepId, step_slug: stepSlug, broker_id: brokerId ?? null,
+      is_placeholder: isPlaceholder, matrix: matrixData,
+      ...(type === "challenge" && amountId !== null && { amount_id: amountId }),
+      affiliate_link: affiliateLink, affiliate_master_link: masterLink,
+      evaluation_cost_discount: publicEditing
+        ? matrixExtraData.evaluation_cost_discount.public_value
+        : matrixExtraData.evaluation_cost_discount.value,
+    };
+    await mutate("save", () => saveMatrixAction(payload), "Matrix data saved successfully");
   };
 
   // Show empty state if no headers
@@ -575,13 +266,10 @@ export default function StaticMatrix({
         <div className="mx-auto w-full max-w-[1800px]">
         <Card className="relative">
           <CardContent className="p-3 sm:p-4 lg:p-6">
-            {loading ? (
-              <MatrixSkeleton />
-            ) : (
+
               <div className="text-center py-8 text-gray-500 dark:text-gray-400">
                 No matrix data available
               </div>
-            )}
           </CardContent>
         </Card>
         </div>
@@ -589,6 +277,7 @@ export default function StaticMatrix({
     );
   }
 
+  const cellsByRow = indexCells(matrixData);
   const matrixColumnCount = Math.max(columnHeaders.length, 1);
   const matrixGridTemplateColumns = `minmax(160px, 220px) repeat(${matrixColumnCount}, minmax(140px, 1fr))`;
   const matrixMobileGridTemplateColumns = `200px repeat(${matrixColumnCount}, minmax(220px, 1fr))`;
@@ -603,7 +292,7 @@ export default function StaticMatrix({
           <PublishToggle
             isPublished={isPublished}
             onToggle={togglePublish}
-            disabled={publishing}
+            disabled={busy || !can_edit || hasChanges}
           />
         )}
 
@@ -617,9 +306,10 @@ export default function StaticMatrix({
                     variant="outline"
                     size="icon"
                     className="h-9 w-29 text-gray-600 dark:text-gray-300"
+                    disabled={busy || !can_edit || hasChanges}
                     aria-label="Clone table for all amounts"
                   >
-                    <CopyIcon className="h-4 w-4" />Clone table
+                    <CopyIcon className="h-4 w-4" />{operation === "clone" ? "Cloning..." : "Clone table"}
                   </Button>
                 </AlertDialogTrigger>
               </TooltipTrigger>
@@ -653,8 +343,7 @@ export default function StaticMatrix({
           {/* Save button */}
           <Button
             disabled={
-              !can_edit ||
-              (is_admin ? saving : saving || !stepSlug || !hasChanges)
+              !can_edit || busy || (!is_admin && (!stepSlug || !hasChanges))
             }
             onClick={handleSave}
             variant="outline"
@@ -694,6 +383,7 @@ export default function StaticMatrix({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <fieldset disabled={!can_edit || busy} className="min-w-0">
       <Card className="relative max-w-full overflow-hidden">
         <CardContent className="p-0 sm:p-4 lg:p-6">
           <div className="w-full max-w-full overflow-x-auto">
@@ -725,14 +415,14 @@ export default function StaticMatrix({
               ))}
               </div>
             {rowHeaders.length > 0 &&
-              rowHeaders.map((rowHeader, rowIndex) => {
+              rowHeaders.map(rowHeader => {
                 //some rows headears are not visible to the broker, so we don't render them
                 if (!is_admin && !rowHeader.broker_can_see) {
                   return null;
                 }
                 return (
                   <div
-                    key={`row-${rowIndex}`}
+                    key={rowHeader.slug}
                     className="grid w-full grid-cols-[var(--matrix-grid-template-mobile)] gap-2 min-[1400px]:grid-cols-[var(--matrix-grid-template)]"
                   >
                     <div className="font-medium text-gray-600 dark:text-gray-400 px-2 py-2 border-r border-gray-200 dark:border-gray-700 min-h-[4rem] flex items-center min-w-0">
@@ -765,29 +455,8 @@ export default function StaticMatrix({
                         )}
                       </span>
                     </div>
-                    {columnHeaders.map((colHeader, colIndex) => {
-                      const cellData = matrixData[rowIndex] && matrixData[rowIndex][colIndex];
-                        
-                      return (
-                        <div
-                          key={cellData?.id ?? `cell-${rowIndex}-${colIndex}`}
-                          className="p-2  min-h-[4rem] flex items-center min-w-0"
-                        >
-                          {cellData ? (
-                            renderCell(
-                              cellData,
-                              rowIndex,
-                              colIndex,
-                              rowHeader.is_percentage,
-                            )
-                          ) : (
-                            <div className="text-gray-400 text-sm w-full">
-                              No data
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
+                    {getColumnGroups(rowHeader, columnHeaders, cellsByRow.get(rowHeader.slug))
+                      .map(group => renderCellGroup(rowHeader, group))}
                   </div>
                 );
               })}
@@ -811,7 +480,7 @@ export default function StaticMatrix({
                       {/*If is_admin=true and if publi_value is empty,then the value is copy in public value when the matrix extradata is set at the begining*/}
                       <Input
                         value={
-                          is_admin
+                          publicEditing
                             ? matrixExtraData?.evaluation_cost_discount
                                 ?.public_value ?? ""
                             : matrixExtraData?.evaluation_cost_discount
@@ -822,15 +491,16 @@ export default function StaticMatrix({
                             ?.placeholder ?? "Enter evaluation cost discount"
                         }
                         onChange={(e) => {
-                          setHasChanges(true);
-                          setMatrixExtraData((prev: any) => ({
+                          const value = e.currentTarget.value;
+
+                          setMatrixExtraData((prev) => ({
                             ...prev,
                             evaluation_cost_discount: {
                               ...prev.evaluation_cost_discount,
-                              [is_admin && type === "challenge"
+                              [publicEditing
                                 ? "public_value"
-                                : "value"]: e.target.value,
-                              is_updated_entry: false,
+                                : "value"]: value,
+                              is_updated_entry: 0,
                             },
                           }));
                         }}
@@ -849,8 +519,8 @@ export default function StaticMatrix({
                                 ?.has_copied_public_value
                             }
                             onClick={() => {
-                              matrixExtraData?.evaluation_cost_discount?.value &&
-                                setMatrixExtraData((prev: any) => ({
+                              if (!matrixExtraData?.evaluation_cost_discount?.value) return;
+                              setMatrixExtraData((prev) => ({
                                   ...prev,
                                   evaluation_cost_discount: {
                                     ...prev.evaluation_cost_discount,
@@ -863,7 +533,7 @@ export default function StaticMatrix({
                           />
                         )}
                     </div>
-                    {is_admin && (
+                    {publicEditing && (
                       <div
                         className={cn("text-xs space-y-1", {
                           "text-red-500 dark:text-red-400":
@@ -879,7 +549,7 @@ export default function StaticMatrix({
                             ""}
                         </div>
                         {!isValueEmpty(matrixExtraData?.evaluation_cost_discount?.previous_value) && (
-                         
+
                           <PreviousValues
                             label="Previous Value"
                             previousValue={matrixExtraData?.evaluation_cost_discount?.previous_value ?? ""
@@ -908,7 +578,7 @@ export default function StaticMatrix({
                     <div className="flex items-center gap-2">
                       <Input
                         value={
-                          is_admin
+                          publicEditing
                             ? matrixExtraData?.affiliate_link?.public_url ?? ""
                             : matrixExtraData?.affiliate_link?.url ?? ""
                         }
@@ -917,19 +587,20 @@ export default function StaticMatrix({
                           "Enter affiliate link"
                         }
                         onChange={(e) => {
-                          setHasChanges(true);
+                          const value = e.currentTarget.value;
+
                           setLinkErrors((prev) => ({
                             ...prev,
                             affiliate_link: false,
                           }));
-                          setMatrixExtraData((prev: any) => ({
+                          setMatrixExtraData((prev) => ({
                             ...prev,
                             affiliate_link: {
                               ...prev.affiliate_link,
-                              [is_admin && type === "challenge"
+                              [publicEditing
                                 ? "public_url"
-                                : "url"]: e.target.value,
-                              is_updated_entry: false,
+                                : "url"]: value,
+                              is_updated_entry: 0,
                             },
                           }));
                         }}
@@ -951,8 +622,8 @@ export default function StaticMatrix({
                                 ?.has_copied_public_value
                             }
                             onClick={() => {
-                              matrixExtraData?.affiliate_link.url &&
-                                setMatrixExtraData((prev: any) => ({
+                              if (!matrixExtraData?.affiliate_link.url) return;
+                              setMatrixExtraData((prev) => ({
                                   ...prev,
                                   affiliate_link: {
                                     ...prev.affiliate_link,
@@ -964,7 +635,7 @@ export default function StaticMatrix({
                           />
                         )}
                     </div>
-                    {is_admin && (
+                    {publicEditing && (
                       <div
                         className={cn("text-xs space-y-1", {
                           "text-red-500 dark:text-red-400":
@@ -1018,7 +689,7 @@ export default function StaticMatrix({
                     <div className="flex items-center gap-2">
                       <Input
                         value={
-                          is_admin
+                          publicEditing
                             ? matrixExtraData?.affiliate_master_link
                                 ?.public_url ?? ""
                             : matrixExtraData?.affiliate_master_link?.url ?? ""
@@ -1028,19 +699,20 @@ export default function StaticMatrix({
                           "Enter affiliate link"
                         }
                         onChange={(e) => {
-                          setHasChanges(true);
+                          const value = e.currentTarget.value;
+
                           setLinkErrors((prev) => ({
                             ...prev,
                             affiliate_master_link: false,
                           }));
-                          setMatrixExtraData((prev: any) => ({
+                          setMatrixExtraData((prev) => ({
                             ...prev,
                             affiliate_master_link: {
                               ...prev.affiliate_master_link,
-                              [is_admin && type === "challenge"
+                              [publicEditing
                                 ? "public_url"
-                                : "url"]: e.target.value,
-                              is_updated_entry: false,
+                                : "url"]: value,
+                              is_updated_entry: 0,
                             },
                           }));
                         }}
@@ -1062,8 +734,8 @@ export default function StaticMatrix({
                                 ?.has_copied_public_value
                             }
                             onClick={() => {
-                              matrixExtraData?.affiliate_master_link?.url &&
-                                setMatrixExtraData((prev: any) => ({
+                              if (!matrixExtraData?.affiliate_master_link?.url) return;
+                              setMatrixExtraData((prev) => ({
                                   ...prev,
                                   affiliate_master_link: {
                                     ...prev.affiliate_master_link,
@@ -1076,7 +748,7 @@ export default function StaticMatrix({
                         )}
                     </div>
 
-                    {is_admin && (
+                    {publicEditing && (
                       <div
                         className={cn("text-xs space-y-1", {
                           "text-red-500 dark:text-red-400":
@@ -1097,7 +769,7 @@ export default function StaticMatrix({
                               ?.previous_url ?? ""}
                           />
                         )}
-                       
+
                       </div>
                     )}
                   </div>
@@ -1108,8 +780,8 @@ export default function StaticMatrix({
             </div>
           </div>
         </CardContent>
-      <MatrixLoadingOverlay loading={loading} />
       </Card>
+      </fieldset>
       </div>
     </div>
   );

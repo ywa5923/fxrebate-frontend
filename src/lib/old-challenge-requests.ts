@@ -1,6 +1,6 @@
 'use server'
 import { BASE_URL } from "@/constants"
-import { MatrixHeaders } from "@/types/Matrix"
+import type { MatrixHeaders } from "@/components/ChallengeMatrix/types"
 
 
 export async function getChallengeHeaders(

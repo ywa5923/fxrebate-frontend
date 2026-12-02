@@ -1,6 +1,6 @@
 "use client"; // Required for useOptimistic
 
-import { ChallengeType } from "@/types";
+import { ChallengeCategory } from "@/types";
 import CategoryItem from "./CategoryItem";
 import AddTabBtn from "./AddTabBtn";
 import { DragDropProvider } from "@dnd-kit/react";
@@ -14,9 +14,9 @@ import logger from "@/lib/logger";
 
 
 interface CategoriesContainerProps {
-  categories: ChallengeType[];
+  categories: ChallengeCategory[];
   isEditingHiddenState: boolean;
-  handleCategoryClick: (category: ChallengeType) => void;
+  handleCategoryClick: (category: ChallengeCategory) => void;
   openDeleteConfirmation: (
     type: "category" | "step" | "amount",
     id: number,
@@ -24,7 +24,7 @@ interface CategoriesContainerProps {
   ) => void;
   activeCategoryId: number;
   brokerId: number;
-  categoriesNotInBrokerList: ChallengeType[];
+  categoriesNotInBrokerList: ChallengeCategory[];
 }
 
 export default function CategoriesContainer({
@@ -42,12 +42,12 @@ export default function CategoriesContainer({
   // useOptimistic hook - categories will update instantly
   const [optimisticCategories, setOptimisticCategories] = useOptimistic(
     categories,
-    (state, newCategories: ChallengeType[]) => newCategories
+    (state, newCategories: ChallengeCategory[]) => newCategories
   );
 
   const saveLink = `/challenges/${brokerId}/tabs/category/order`;
 
-  const handleSaveOrder = async (newOrder: ChallengeType[]) => {
+  const handleSaveOrder = async (newOrder: ChallengeCategory[]) => {
     // Optimistically update UI immediately
     startTransition(async () => {
       setOptimisticCategories(newOrder);
