@@ -357,6 +357,7 @@ export function AppSidebarSuper({
                   const isLearningCenter = link.name === 'Learning Center';
                   const isEvaluationRules = link.name === 'Evaluation Rules';
                   const isChallengeMatrixHeadears = link.name === 'Challenge Matrix Headears';
+                  const isRegulators = link.name === 'Regulators';
                   return (
                     <SidebarMenuItem key={link.name}>
                       <div className="flex items-center w-full">
@@ -421,6 +422,13 @@ export function AppSidebarSuper({
                           resourceName="Challenge Matrix Headears"
                           addApiUrl="/challenge-matrix-headears"
                         />
+                        )}
+
+                        {isRegulators && (
+                          <AddActionBtn
+                            resourceName="Regulators"
+                            addApiUrl="/regulators"
+                          />
                         )}
                       </div>
                     </SidebarMenuItem>

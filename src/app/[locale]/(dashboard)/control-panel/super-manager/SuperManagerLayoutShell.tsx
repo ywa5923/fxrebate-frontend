@@ -100,6 +100,11 @@ export default async function SuperManagerLayoutShell({params, children}: {param
       name: 'Challenge Matrix Headears',
       url: '/en/control-panel/super-manager/challenge-matrix-headears',
       icon: 'Table'
+    },
+    {
+      name: 'Regulators',
+      url: '/en/control-panel/super-manager/regulators',
+      icon: 'Shield'
     }
   ]
   
