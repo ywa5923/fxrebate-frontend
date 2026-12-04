@@ -1,31 +1,27 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { useTranslation } from "@/providers/translations";
+import NewsletterSignupForm from "@/components/NewsletterSignupForm";
 
 type NewsletterMenuItemProps = {
   label: string;
   className?: string;
+  onDialogOpenChange?: (open: boolean) => void;
 };
 
 export function NewsletterMenuItem({
   label,
   className,
+  onDialogOpenChange,
 }: NewsletterMenuItemProps) {
   const { t } = useTranslation("navbar");
   const [open, setOpen] = useState(false);
-  const [showUnavailableMessage, setShowUnavailableMessage] = useState(false);
-
   function handleOpenChange(nextOpen: boolean) {
     setOpen(nextOpen);
-    if (!nextOpen) setShowUnavailableMessage(false);
-  }
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setShowUnavailableMessage(true);
+    onDialogOpenChange?.(nextOpen);
   }
 
   return (
@@ -59,43 +55,16 @@ export function NewsletterMenuItem({
               </Dialog.Description>
             </div>
 
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4 text-sm font-medium">
-              <label className="flex flex-col gap-2">
-                {t("newsletter_name_label")}
-                <input
-                  name="name"
-                  autoComplete="name"
-                  required
-                  placeholder={t("newsletter_name_placeholder")}
-                  className="rounded-md border border-white/60 bg-transparent px-3 py-3 text-white outline-none placeholder:text-white/60 focus:border-white focus:ring-2 focus:ring-white/30"
-                />
-              </label>
-
-              <label className="flex flex-col gap-2">
-                {t("newsletter_email_label")}
-                <input
-                  type="email"
-                  name="email"
-                  autoComplete="email"
-                  required
-                  placeholder={t("newsletter_email_placeholder")}
-                  className="rounded-md border border-white/60 bg-transparent px-3 py-3 text-white outline-none placeholder:text-white/60 focus:border-white focus:ring-2 focus:ring-white/30"
-                />
-              </label>
-
-              <button
-                type="submit"
-                className="mt-1 rounded-lg bg-white py-3 text-base font-semibold text-black transition-colors hover:bg-white/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-              >
-                {t("newsletter_signup_button")}
-              </button>
-
-              {showUnavailableMessage && (
-                <p role="status" className="text-sm text-white/80">
-                  {t("newsletter_signup_unavailable")}
-                </p>
-              )}
-            </form>
+            <NewsletterSignupForm
+              nameLabel={t("newsletter_name_label")}
+              namePlaceholder={t("newsletter_name_placeholder")}
+              emailLabel={t("newsletter_email_label")}
+              emailPlaceholder={t("newsletter_email_placeholder")}
+              submitLabel={t("newsletter_signup_button")}
+              className="flex flex-col gap-4 text-sm font-medium"
+              inputClassName="rounded-md border border-white/60 bg-transparent px-3 py-3 text-white outline-none placeholder:text-white/60 focus:border-white focus:ring-2 focus:ring-white/30"
+              buttonClassName="mt-1 rounded-lg bg-white py-3 text-base font-semibold text-black transition-colors hover:bg-white/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60"
+            />
           </div>
         </Dialog.Content>
       </Dialog.Portal>

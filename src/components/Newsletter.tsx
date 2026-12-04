@@ -5,6 +5,7 @@ import { opacityAnimation } from '@/lib/motions';
 
 import InViewContainer from './InViewContainer';
 import { useTranslation } from '@/providers/translations';
+import NewsletterSignupForm from './NewsletterSignupForm';
 
 const Newsletter = () => {
     const { t } = useTranslation();
@@ -20,30 +21,17 @@ const Newsletter = () => {
                     </p>
                 </div>
                 <div className="w-full md:w-[45%]">
-                    <form className="flex flex-col gap-4 text-white text-sm font-medium placeholder:text-white">
-                        <div className="flex flex-col gap-2">
-                            <label className="!font-inter block mt-1.5">{t('name')}</label>
-                            <input
-                                placeholder={t('enter_name')}
-                                className="!font-inter pl-3 py-4 border border-white rounded-md w-full"
-                            />
-                        </div>
-                        <div className="flex flex-col gap-2">
-                            <label className="!font-inter block mt-1.5">Email</label>
-                            <input
-                                placeholder={t('enter_email')}
-                                className="!font-inter pl-3 py-4 border border-white rounded-md w-full"
-                            />
-                        </div>
-
-                        <button className="!font-roboto cursor-pointer w-full bg-white text-black hover:bg-white/80 transition-all duration-300 text-lg rounded-lg mt-4 py-3">
-                            {t('sign_up_now')}
-                        </button>
-
-                        <p className="!font-roboto text-md text-white leading-[18px]">
-                            {t('terms_and_conditions')}
-                        </p>
-                    </form>
+                    <NewsletterSignupForm
+                        nameLabel={t('name')}
+                        namePlaceholder={t('enter_name')}
+                        emailLabel="Email"
+                        emailPlaceholder={t('enter_email')}
+                        submitLabel={t('join_now')}
+                        terms={t('terms_and_conditions')}
+                        className="flex flex-col gap-4 text-white text-sm font-medium placeholder:text-white"
+                        inputClassName="!font-inter pl-3 py-4 border border-white rounded-md w-full"
+                        buttonClassName="!font-roboto cursor-pointer w-full bg-white text-black hover:bg-white/80 transition-all duration-300 text-lg rounded-lg mt-4 py-3 disabled:opacity-60"
+                    />
                 </div>
             </motion.div>
         </InViewContainer>

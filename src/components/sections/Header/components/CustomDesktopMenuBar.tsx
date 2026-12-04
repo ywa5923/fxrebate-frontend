@@ -24,6 +24,7 @@ export const CustomDesktopMenuBar = () => {
   const [openedSubMenu, setOpenedSubMenu] = useState<string | number | null>(null);
   const [openedBrokerList, setOpenedBrokerList] = useState<string | null>(null);
   const [openedLinkSubMenu, setOpenedLinkSubMenu] = useState<string | null>(null);
+  const [newsletterDialogOpen, setNewsletterDialogOpen] = useState(false);
 
   const submenuRefs = useRef<Record<number | string, HTMLDivElement | null>>({});
   const [submenuPositions, setSubMenuPositions] = useState<Record<number | string, string>>({});
@@ -52,6 +53,7 @@ export const CustomDesktopMenuBar = () => {
   }
 
   const handleCloseSubMenu = () => {
+    if (newsletterDialogOpen) return;
     setOpenedSubMenu(null);
     setOpenedBrokerList(null);
     setOpenedLinkSubMenu(null);
@@ -60,6 +62,7 @@ export const CustomDesktopMenuBar = () => {
   useEffect(() => {
     if (openedMenu === null) return;
     const handleClickOutside = (event: MouseEvent) => {
+      if (newsletterDialogOpen) return;
       const target = event.target;
       if (target instanceof Element && !target.closest('[data-menu-item], [data-menu-button]')) {
         setOpenedMenu(null);
@@ -83,7 +86,7 @@ export const CustomDesktopMenuBar = () => {
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleEscape);
     };
-  }, [openedMenu]);
+  }, [openedMenu, newsletterDialogOpen]);
 
   const adjustSubMenuPosition = (subMenuId: string | number) => {
     const submenu = submenuRefs.current[subMenuId];
@@ -255,6 +258,7 @@ export const CustomDesktopMenuBar = () => {
                                     <NewsletterMenuItem
                                       key={link.id}
                                       label={t(link.name)}
+                                      onDialogOpenChange={setNewsletterDialogOpen}
                                       className="w-full rounded-sm px-2.5 py-1.5 text-left text-sm font-medium hover:bg-green-700 hover:text-white"
                                     />
                                   ) : link.brokerList ? (
