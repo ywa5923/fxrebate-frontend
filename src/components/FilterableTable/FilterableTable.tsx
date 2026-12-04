@@ -1,7 +1,7 @@
 "use client";
 
-import { useRouter, useSearchParams, useParams } from "next/navigation";
-import { useState, useEffect, useTransition, useMemo } from "react";
+import { useRouter, useSearchParams} from "next/navigation";
+import { useState, useEffect, useTransition, useMemo, useCallback } from "react";
 import {
   ArrowUpDown,
   ArrowUp,
@@ -15,7 +15,7 @@ import {
   PencilIcon,
 } from "lucide-react";
 
-import { cn } from "@/lib/utils";
+//import { cn } from "@/lib/utils";
 import {
   ColumnDef,
   flexRender,
@@ -49,6 +49,7 @@ import ToggleActiveBtn from "./ToggleActiveBtn";
 import { Broker } from "@/types";
 import Image from "next/image";
 import EditDialogForm from "./EditDialogForm";
+import { formatCellValue } from "./formatCellValue";
 
 type DialogFormState =
   | { mode: null }
@@ -72,8 +73,8 @@ export default function FilterableTable<T extends { id: number | string }>({
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
-  const params = useParams();
-  const locale = (params?.locale as string) || "en";
+ // const params = useParams();
+ // const locale = (params?.locale as string) || "en";
 
   //======State for edit/create dialog form===============//
   const [dialogFormState, setDialogFormState] = useState<DialogFormState>({
@@ -81,7 +82,7 @@ export default function FilterableTable<T extends { id: number | string }>({
   });
   const openEditForm = dialogFormState.mode !== null;
 
-  let [showFilters, setShowFilters] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
 
   useEffect(() => {
     try {
@@ -95,15 +96,15 @@ export default function FilterableTable<T extends { id: number | string }>({
     } catch (e) {
       console.warn("Failed to load saved filters:", e);
     }
-  }, []);
+  }, [LOCAL_STORAGE_KEY]);
 
   const filtersCount = useMemo(() => {
     return Object.keys(filters ?? {}).filter((key) => searchParams.has(key))
       .length;
   }, [searchParams, filters]);
 
-  let handleClearFilters = () => {
-    let newSearchParams = new URLSearchParams(searchParams.toString());
+  const handleClearFilters = () => {
+    const newSearchParams = new URLSearchParams(searchParams.toString());
     Object.keys(filters ?? {}).forEach((key) => {
       newSearchParams.delete(key);
     });
@@ -125,58 +126,34 @@ export default function FilterableTable<T extends { id: number | string }>({
   const total = pagination.total || 0;
 
   //======Get sort icon for a column===============//
-  const getSortIcon = (columnKey: string) => {
-    if (orderBy !== columnKey) return <ArrowUpDown className="ml-2 h-4 w-4" />;
-    return orderDirection === "asc" ? (
-      <ArrowUp className="ml-2 h-4 w-4" />
-    ) : (
-      <ArrowDown className="ml-2 h-4 w-4" />
-    );
-  };
+  const getSortIcon = useCallback(
+    (columnKey: string) => {
+      if (orderBy !== columnKey) return <ArrowUpDown className="ml-2 h-4 w-4" />;
+      return orderDirection === "asc" ? (
+        <ArrowUp className="ml-2 h-4 w-4" />
+      ) : (
+        <ArrowDown className="ml-2 h-4 w-4" />
+      );
+    },
+    [orderBy, orderDirection],
+  );
 
   //======Handle sort for a column===============//
-  const handleSort = (columnKey: string) => {
-    const params = new URLSearchParams(searchParams.toString());
-    if (orderBy !== columnKey) {
-      params.set("order_by", columnKey);
-    }
-    params.set("order_direction", orderDirection === "asc" ? "desc" : "asc");
-    params.set("page", "1");
+  const handleSort = useCallback(
+    (columnKey: string) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (orderBy !== columnKey) {
+        params.set("order_by", columnKey);
+      }
+      params.set("order_direction", orderDirection === "asc" ? "desc" : "asc");
+      params.set("page", "1");
 
-    startTransition(() => {
-      router.push(`?${params.toString()}`);
-    });
-  };
-
-  //======Format cell value for a column===============//
-  const formatCellValue = (columnKey: string, value: any) => {
-    const colType = columnsConfig[columnKey as keyof T]?.type;
-    if (colType === "boolean") {
-      const isTrue =
-        value === 1 || value === true || value === "1" || value === "true";
-      return (
-        <div className="text-center">
-          <span
-            className={cn(
-              "inline-flex items-center justify-center w-8 h-8 rounded-full font-semibold text-sm",
-              isTrue
-                ? "bg-green-100 text-green-800 dark:bg-green-950/50 dark:text-green-300"
-                : "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400"
-            )}
-          >
-            {isTrue ? "Yes" : "No"}
-          </span>
-        </div>
-      );
-    } else {
-      const displayValue = colType === "json" ? JSON.stringify(value) : value;
-      return (
-        <span className=" text-sm text-gray-800 dark:text-gray-200 block max-w-[28ch] break-all">
-          {displayValue}
-        </span>
-      );
-    }
-  };
+      startTransition(() => {
+        router.push(`?${params.toString()}`);
+      });
+    },
+    [orderBy, orderDirection, searchParams, router, startTransition],
+  );
 
   //======Build initial column visibility from columnsConfig===============//
 
@@ -270,7 +247,7 @@ export default function FilterableTable<T extends { id: number | string }>({
                 </div>
               );
             }
-            return formatCellValue(columnKey, value);
+            return formatCellValue(columnKey, value, columnsConfig);
           },
         };
         cols.push(colDef);
@@ -282,15 +259,16 @@ export default function FilterableTable<T extends { id: number | string }>({
       id: "actions",
       header: "Actions",
       cell: ({ row }) => {
-        const item = (row.original as unknown) as {
-          id: string;
-          [propertyNameToDisplay]: string;
-        };
+        // const item = (row.original as unknown) as {
+        //   id: string;
+        //   [propertyNameToDisplay]: string;
+        // };
+       const item = row.original as { id: string | number; [key: string]: unknown };
 
         return (
           <div
             className="flex items-center gap-2"
-         
+
           >
             {toggleActiveUrl && (
               <ToggleActiveBtn
@@ -304,9 +282,8 @@ export default function FilterableTable<T extends { id: number | string }>({
                 variant="outline"
                 size="sm"
                 className="h-7 w-7 p-0 shrink-0 border-blue-300 dark:border-blue-800 hover:bg-blue-50 dark:hover:bg-blue-950/40"
-                onClick={(e) => {
-                 // e.stopPropagation();
-                  //dialogFormState.mode === null &&
+                onClick={() => {
+
                     setDialogFormState({ mode: "edit", id: item.id });
                 }}
                 title={`Edit ${propertyNameToDisplay ?? "Item"}`}
@@ -346,13 +323,20 @@ export default function FilterableTable<T extends { id: number | string }>({
     return cols;
   }, [
     columnsConfig,
-    orderBy,
-    orderDirection,
     currentPage,
     perPage,
-    searchParams,
+    dashboardUrl,
+    deleteUrl,
+    formConfig,
+    getItemUrl,
+    getSortIcon,
+    handleSort,
+    propertyNameToDisplay,
+    toggleActiveUrl,
+    updateItemUrl,
   ]); //end of useMemo
   //start of useReactTable
+  // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     data,
     columns,
