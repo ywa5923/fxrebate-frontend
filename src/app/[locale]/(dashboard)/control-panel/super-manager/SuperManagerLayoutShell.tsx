@@ -19,19 +19,19 @@ import {
 import { Toaster } from "@/components/ui/sonner"
 import ThemeToggleDashboard from "@/components/ThemeToggleDashboard"
 
-export default async function SuperManagerLayoutShell({params, children}: {params: Promise<{locale: string}>, children: React.ReactNode}) {
-  
+export default async function SuperManagerLayoutShell({children}: {params: Promise<{locale: string}>, children: React.ReactNode}) {
+
     const layoutLogger = logger.child('control-panel/super-manager/layout.tsx');
 
     const isSuper = await isSuperAdmin();
-  
+
     if (!isSuper) {
       layoutLogger.info('User not authenticated, redirecting to login');
       redirect('/en');
     }
-  
-  
-   
+
+
+
     const loggedUser = await isAuthenticated();
     if (!loggedUser) {
       layoutLogger.info('User not authenticated, redirecting to login');
@@ -59,7 +59,7 @@ export default async function SuperManagerLayoutShell({params, children}: {param
         icon: 'Shield'
       }
     ];
-  
+
     const sidebarSettingsLinks = [
     {
       name: 'Countries',
@@ -107,7 +107,7 @@ export default async function SuperManagerLayoutShell({params, children}: {param
       icon: 'Shield'
     }
   ]
-  
+
     const sidebarI18nLinks = [
       {
         name: 'System Languages',
@@ -122,13 +122,13 @@ export default async function SuperManagerLayoutShell({params, children}: {param
         prefetch: false
       },
     ]
-  
+
     return (
       <div className={cn(satoshi.variable, 'h-screen overflow-hidden bg-[#FFF] dark:bg-black')}>
         <Providers>
           <SidebarProvider>
-            <AppSidebarSuper 
-              userLinks={sidebarUserLinks} 
+            <AppSidebarSuper
+              userLinks={sidebarUserLinks}
               settingsLinks={sidebarSettingsLinks}
               i18nLinks={sidebarI18nLinks}
               userName={loggedUser?.name}
