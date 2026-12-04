@@ -191,7 +191,7 @@ function FormMultiSelectControl({
         );
       })
     );
-  }, [value]);
+  },  [value, knownOptions]);
 
   const searchServer = useDebouncedCallback(async (term: string) => {
     if (!remoteSearchUrl) return;
@@ -294,6 +294,7 @@ function FormMultiSelectControl({
               <div
                 id={field.id}
                 role="combobox"
+                aria-controls={`${field.id}-listbox`}
                 aria-expanded={open}
                 aria-invalid={field["aria-invalid"]}
                 tabIndex={0}
