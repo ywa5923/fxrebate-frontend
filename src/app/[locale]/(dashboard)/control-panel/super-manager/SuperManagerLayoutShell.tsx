@@ -105,6 +105,21 @@ export default async function SuperManagerLayoutShell({children}: {params: Promi
       name: 'Regulators',
       url: '/en/control-panel/super-manager/regulators',
       icon: 'Shield'
+    },
+    {
+      name: 'Site Rebates',
+      url: '/en/control-panel/super-manager/site-rebates',
+      icon: 'Table'
+    },
+    {
+      name: 'Icons',
+      url: '/en/control-panel/super-manager/icons',
+      icon: 'FileText'
+    },
+    {
+      name: 'Newsletters',
+      url: '/en/control-panel/super-manager/newsletters',
+      icon: 'Book'
     }
   ]
 
