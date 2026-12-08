@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
 import { fetchTranslations } from "@/lib/fetchTranslations";
-import { prepareTranslations } from "@/lib/translations";
 import { getZoneFromCookie } from "@/lib/getZoneFromCookie";
 import { getSiteBrokerType } from "@/lib/getSiteBrokerType";
 import PageTranslationProvider from "@/providers/PageTranslationProvider";
@@ -43,12 +42,7 @@ export default async function BrokerRebateDetailPage({
       sections: ["client"],
     }),
   ]);
-  const clientTranslations = prepareTranslations(translationSections.client, {
-    resource: SET_REBATES_ACCOUNT_TRANSLATION_KEY,
-    section: "client",
-    locale,
-    zone,
-  });
+  const clientTranslations = translationSections.client;
 
   return (
     <PageTranslationProvider

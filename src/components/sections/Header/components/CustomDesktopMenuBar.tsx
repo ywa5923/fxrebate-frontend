@@ -4,7 +4,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import LocalizedLink from '@/components/LocalizedLink'
 import { useTheme } from 'next-themes'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { IoIosArrowForward } from 'react-icons/io'
 import { motion } from 'framer-motion'
 
@@ -88,50 +88,59 @@ export const CustomDesktopMenuBar = () => {
     };
   }, [openedMenu, newsletterDialogOpen]);
 
-  const adjustSubMenuPosition = (subMenuId: string | number) => {
+  const adjustSubMenuPosition = useCallback((subMenuId: string | number) => {
     const submenu = submenuRefs.current[subMenuId];
     if (submenu) {
       const rect = submenu.getBoundingClientRect();
 
       if (isSubMenuRepositioned[subMenuId]) {
         if (width && width - rect.right > 400) {
-          setSubMenuPositions((prev) => ({
-            ...prev,
-            [subMenuId]: '',
-          }));
+          setSubMenuPositions((prev) => {
+            if (!prev[subMenuId]) return prev;
+            return { ...prev, [subMenuId]: '' };
+          });
         }
       }
 
       if (width && rect.right + 20 > width) {
-        setSubMenuPositions((prev) => ({
-          ...prev,
-          [subMenuId]: `-${rect.width}px`,
-        }));
+        const left = `-${rect.width}px`;
+        setSubMenuPositions((prev) => {
+          if (prev[subMenuId] === left) return prev;
+          return { ...prev, [subMenuId]: left };
+        });
 
-        setIsSubMenuRepositioned((prev) => ({
-          ...prev,
-          [subMenuId]: true,
-        }));
+        setIsSubMenuRepositioned((prev) => {
+          if (prev[subMenuId]) return prev;
+          return { ...prev, [subMenuId]: true };
+        });
       }
     }
-  };
+  }, [isSubMenuRepositioned, width]);
 
   useEffect(() => {
-    if (openedSubMenu !== null) {
-      adjustSubMenuPosition(openedSubMenu);
-    }
+    if (openedSubMenu === null) return;
 
-    const handleResize = () => {
-      if (openedSubMenu !== null) {
-        adjustSubMenuPosition(openedSubMenu);
+    let frameId: number | null = null;
+    const schedulePositionAdjustment = () => {
+      if (frameId !== null) {
+        window.cancelAnimationFrame(frameId);
       }
+
+      frameId = window.requestAnimationFrame(() => {
+        frameId = null;
+        adjustSubMenuPosition(openedSubMenu);
+      });
     };
 
-    window.addEventListener('resize', handleResize);
+    schedulePositionAdjustment();
+    window.addEventListener('resize', schedulePositionAdjustment);
     return () => {
-      window.removeEventListener('resize', handleResize);
+      if (frameId !== null) {
+        window.cancelAnimationFrame(frameId);
+      }
+      window.removeEventListener('resize', schedulePositionAdjustment);
     };
-  }, [openedSubMenu, width]);
+  }, [adjustSubMenuPosition, openedSubMenu]);
 
   if (!mounted) return null;
 
@@ -180,9 +189,9 @@ export const CustomDesktopMenuBar = () => {
                 <Image
                   src="/assets/icons/brokers-menu-pointer.svg"
                   alt=""
-                  width={16.4615}
-                  height={13.4685}
-                  className="absolute left-1/2 top-[42.5px] z-[51] -translate-x-1/2"
+                  width={16}
+                  height={13}
+                  className="absolute left-1/2 top-[42.5px] z-[51] h-[13.4685px] w-[16.4615px] -translate-x-1/2"
                 />
               )}
               {openedMenu === item.id && item.subItems && (

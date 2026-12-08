@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { apiClient } from "@/lib/api-client";
 import { ErrorMode, UseTokenAuth } from "@/lib/enums";
 import logger from "@/lib/logger";
-import { withTranslationContext } from "@/lib/translations";
+import { prepareTranslations, withTranslationContext } from "@/lib/translations";
 
 const log = logger.child("lib/fetchTranslations");
 
@@ -19,7 +19,7 @@ type FetchTranslationsOptions = FetchTranslationsBaseOptions & {
   sections: readonly string[];
 };
 
-type TranslationSections = Record<string, Record<string, unknown>>;
+type TranslationSections = Record<string, Record<string, string>>;
 
 export async function fetchTranslations({
   key,
@@ -85,10 +85,13 @@ export async function fetchTranslations({
   const translations: TranslationSections = {};
   for (const sectionName of sectionNames) {
     const sectionTranslations = responseSections[sectionName];
-    if (!isTranslationRecord(sectionTranslations) || !hasTranslationText(sectionTranslations)) {
+    if (!isTranslationRecord(sectionTranslations)) {
       return failForInvalidSection(key, sectionName, baseContext);
     }
-    translations[sectionName] = sectionTranslations;
+    translations[sectionName] = prepareTranslations(sectionTranslations, {
+      ...baseContext,
+      section: sectionName,
+    });
   }
 
   return withTranslationContext(translations, baseContext);
@@ -96,12 +99,6 @@ export async function fetchTranslations({
 
 function isTranslationRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-
-function hasTranslationText(value: unknown): boolean {
-  if (typeof value === "string") return value.trim().length > 0;
-  if (!isTranslationRecord(value)) return false;
-  return Object.values(value).some(hasTranslationText);
 }
 
 function failForInvalidSection(

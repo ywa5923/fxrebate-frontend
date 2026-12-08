@@ -6,7 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { Share2 } from "lucide-react";
 import LocalizedLink from "@/components/LocalizedLink";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "@/providers/translations";
 import { CATEGORY_TABS, getCategoryTab } from "./category-tabs";
@@ -126,57 +126,52 @@ function ComparePageContentContent({
           <h1 className="text-[32px] font-bold leading-[1.12] tracking-tight sm:text-4xl lg:text-[56px]">
             {pageTitle}
           </h1>
-          <p className="mt-5 max-w-[1000px] text-sm leading-relaxed text-[#0c110f]/80 dark:text-white/80">
+          <p className="mt-5 max-w-[1000px] whitespace-pre-line text-sm leading-relaxed text-[#0c110f]/80 dark:text-white/80">
             {t(activeTab.descriptionKey)}
           </p>
         </div>
 
-        <Accordion type="single" collapsible className="mb-10 max-w-[1040px] space-y-3">
-          <InfoAccordionItem
-            value="high-risk-trading"
-            title={t("page_title_high_risk_trading")}
-            description={t("page_description_high_risk_trading")}
-          />
-          <InfoAccordionItem
-            value="advertising-disclosure"
-            title={t("page_title_advertising_disclosure")}
-            description={t("page_description_advertising_disclosure")}
-          />
-        </Accordion>
-
         {children}
+
+        <Tabs defaultValue="high-risk-trading" className="mt-10 max-w-[1040px]">
+          <TabsList className="grid h-auto w-full grid-cols-2 gap-1 rounded-xl border border-[#0c110f]/10 bg-[#f6f6f6] p-1 dark:border-white/10 dark:bg-[#202221]">
+            <TabsTrigger
+              value="high-risk-trading"
+              className="min-h-11 whitespace-normal rounded-lg px-3 py-2 text-center leading-snug text-[#0c110f]/70 hover:text-[#0c110f] data-[state=active]:bg-white data-[state=active]:text-[#0c110f] data-[state=active]:shadow-sm dark:text-white/70 dark:hover:text-white dark:data-[state=active]:bg-[#151918] dark:data-[state=active]:text-white sm:px-5"
+            >
+              {t("page_title_high_risk_trading")}
+            </TabsTrigger>
+            <TabsTrigger
+              value="advertising-disclosure"
+              className="min-h-11 whitespace-normal rounded-lg px-3 py-2 text-center leading-snug text-[#0c110f]/70 hover:text-[#0c110f] data-[state=active]:bg-white data-[state=active]:text-[#0c110f] data-[state=active]:shadow-sm dark:text-white/70 dark:hover:text-white dark:data-[state=active]:bg-[#151918] dark:data-[state=active]:text-white sm:px-5"
+            >
+              {t("page_title_advertising_disclosure")}
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent
+            value="high-risk-trading"
+            className="mt-3 rounded-xl border border-[#0c110f]/10 bg-[#f8f9f8] p-5 text-sm leading-relaxed text-[#0c110f]/80 dark:border-white/10 dark:bg-[#151918] dark:text-white/75"
+          >
+            <InfoContent description={t("page_description_high_risk_trading")} />
+          </TabsContent>
+          <TabsContent
+            value="advertising-disclosure"
+            className="mt-3 rounded-xl border border-[#0c110f]/10 bg-[#f8f9f8] p-5 text-sm leading-relaxed text-[#0c110f]/80 dark:border-white/10 dark:bg-[#151918] dark:text-white/75"
+          >
+            <InfoContent description={t("page_description_advertising_disclosure")} />
+          </TabsContent>
+        </Tabs>
       </div>
     </main>
   );
 }
 
-function InfoAccordionItem({
-  value,
-  title,
+function InfoContent({
   description,
 }: {
-  value: string;
-  title: string;
   description: string;
 }) {
-  const paragraphs = description.split(/\r?\n\s*\r?\n/).filter((paragraph) => paragraph.trim());
-
-  return (
-    <AccordionItem
-      value={value}
-      className="overflow-hidden rounded-xl border border-[#0c110f]/10 bg-[#f8f9f8] px-5 last:border-b dark:border-white/10 dark:bg-[#151918]"
-    >
-      <AccordionTrigger className="py-2 text-left text-[13px] font-semibold tracking-tight hover:no-underline sm:text-sm [&>svg]:size-4">
-        {title}
-      </AccordionTrigger>
-      <AccordionContent className="pb-5">
-        <div className="space-y-4 text-sm leading-relaxed text-[#0c110f]/80 dark:text-white/75">
-          {paragraphs.map((paragraph, index) => (
-            <p key={`${index}-${paragraph.slice(0, 24)}`}>{paragraph}</p>
-          ))}
-        </div>
-      </AccordionContent>
-    </AccordionItem>
-  );
+  return <p className="whitespace-pre-line">{description}</p>;
 }
 

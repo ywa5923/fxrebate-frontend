@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import { getZoneFromCookie } from "@/lib/getZoneFromCookie";
 import { fetchTranslations } from "@/lib/fetchTranslations";
 import { getSiteBrokerType } from "@/lib/getSiteBrokerType";
-import { prepareTranslations } from "@/lib/translations";
 import PageTranslationProvider from "@/providers/PageTranslationProvider";
 import ComparePageContent from "./ComparePageContent";
 import CompareTableData from "./CompareTableData";
@@ -29,12 +28,7 @@ export default async function ComparePage({ params, searchParams }: PageProps) {
     zone,
     sections: ["client"],
   });
-  const clientTranslations = prepareTranslations(translationSections.client, {
-    resource: TRANSLATION_KEY,
-    section: "client",
-    locale,
-    zone,
-  });
+  const clientTranslations = translationSections.client;
   const activeTabLabel = clientTranslations[getCategoryTab(brokerType).labelKey];
 
   return (

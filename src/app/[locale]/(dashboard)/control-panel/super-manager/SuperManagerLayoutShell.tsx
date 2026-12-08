@@ -107,7 +107,7 @@ export default async function SuperManagerLayoutShell({children}: {params: Promi
       icon: 'Shield'
     },
     {
-      name: 'Site Rebates',
+      name: 'Website Registrations',
       url: '/en/control-panel/super-manager/site-rebates',
       icon: 'Table'
     },
