@@ -11,6 +11,14 @@ type RebateErrorCode = "invalid_request" | "service_unavailable";
 
 const REBATE_REQUEST_ENDPOINT = "/site/save-rebate-form";
 
+function toUcWords(value: string) {
+  return value
+    .split(/[-_\s]+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+}
+
 const requestSchema = z.object({
   brokerId: z.number().int().positive().safe(),
   brokerSlug: z.string().trim().min(1).max(200).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
@@ -49,8 +57,8 @@ export async function submitBrokerRebate(
       method: "POST",
       body: JSON.stringify({
         broker_id: brokerId,
-        broker_name: brokerSlug,
-        request_type: requestType,
+        broker_name: toUcWords(brokerSlug),
+        request_type: toUcWords(requestType),
         tab_name: tabName,
         language_code: locale,
         account_type: parsed.data.accountType,
