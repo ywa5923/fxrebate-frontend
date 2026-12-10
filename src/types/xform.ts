@@ -19,7 +19,7 @@ export type fieldValidation = {
     lte_message?: string;
     email_message?: string;
   };
-  
+
 export interface XFormField {
     type: string;
     valueType?: string;
@@ -32,6 +32,10 @@ export interface XFormField {
     debounceMs?: number;
     validation?: fieldValidation;
     fields?: Record<string, Omit<XFormField, 'fields'>>;//this is for array fields
+    accept?: string;
+    multiple?: boolean;
+    max_files?: number | null;
+    max_size_kb?: number | null;
   }
 
   export interface XFormSection {

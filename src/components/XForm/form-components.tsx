@@ -8,7 +8,7 @@ import {
   useFieldArray,
 
 } from "react-hook-form";
-import { ReactNode } from "react";
+import { ReactNode, useEffect, useState } from "react";
 
 import { FormBaseProps, FormControlFunc} from "@/components/XForm/types";
 
@@ -20,6 +20,12 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "../ui/button";
 import { cn } from "@/lib/utils";
+import Image from "next/image";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 import { XIcon, PlusIcon } from "lucide-react";
 import { XFormField, XFormOption } from "@/types";
@@ -215,6 +221,18 @@ function renderArrayInnerField<TFieldValues extends FieldValues>({
     return <FormNumber key={fKey} {...common} />;
   }
 
+  if (inner?.type === "image") {
+      return (
+        <FormImage
+          key={fKey}
+          {...common}
+          required={inner.required}
+          accept={inner.accept ?? "image/*"}
+          multiple={inner.multiple ?? false}
+        />
+      );
+    }
+
   return <FormInput key={fKey} {...common} />;
 }
 
@@ -307,3 +325,178 @@ export const ArrayFields = <
     </>
   );
 }
+
+type ImageFieldItem = string | File;
+
+function isImageFieldItem(value: unknown): value is ImageFieldItem {
+  return (
+    (typeof value === "string" && value.length > 0) ||
+    (typeof File !== "undefined" && value instanceof File)
+  );
+}
+
+function getImageFieldItemName(item: ImageFieldItem) {
+  if (typeof item !== "string") return item.name;
+
+  const path = item.split(/[?#]/, 1)[0];
+  return path.split("/").pop() || "Image";
+}
+
+function getImageFieldItemKey(item: ImageFieldItem, index: number) {
+  if (typeof item === "string") return `${item}-${index}`;
+
+  return `${item.name}-${item.size}-${item.lastModified}-${index}`;
+}
+
+function FormImageItem({
+  item,
+  index,
+  onRemove,
+}: {
+  item: ImageFieldItem;
+  index: number;
+  onRemove: (index: number) => void;
+}) {
+  const name = getImageFieldItemName(item);
+  const [filePreviewSrc, setFilePreviewSrc] = useState("");
+  const previewSrc = typeof item === "string" ? item : filePreviewSrc;
+
+  useEffect(() => {
+    if (typeof item === "string") return;
+
+    const objectUrl = URL.createObjectURL(item);
+    const frameId = requestAnimationFrame(() => setFilePreviewSrc(objectUrl));
+
+    return () => {
+      cancelAnimationFrame(frameId);
+      URL.revokeObjectURL(objectUrl);
+    };
+  }, [item]);
+
+  return (
+    <li className="flex min-w-0 items-center gap-3 rounded-md border bg-background px-3 py-2">
+      {previewSrc ? (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              aria-label={`Preview ${name}`}
+              className="h-12 w-12 shrink-0 overflow-hidden rounded border bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Image
+                src={previewSrc}
+                width={48}
+                height={48}
+                alt=""
+                unoptimized
+                className="h-full w-full object-cover"
+              />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent className="border-0 bg-transparent p-0 shadow-none">
+            <Image
+              src={previewSrc}
+              width={320}
+              height={240}
+              alt={name}
+              unoptimized
+              className="block max-h-64 w-auto max-w-[320px] rounded-md object-contain"
+            />
+          </TooltipContent>
+        </Tooltip>
+      ) : (
+        <div className="h-12 w-12 shrink-0 rounded border bg-muted" aria-hidden />
+      )}
+
+      <div className="min-w-0 flex-1 truncate">
+        {previewSrc ? (
+          <a
+            href={previewSrc}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sm text-blue-600 underline hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+          >
+            {name}
+          </a>
+        ) : (
+          <span className="text-sm">{name}</span>
+        )}
+      </div>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive"
+        onClick={() => onRemove(index)}
+        aria-label={`Remove ${name}`}
+      >
+        <XIcon className="h-4 w-4" />
+      </Button>
+    </li>
+  );
+}
+
+export const FormImage: FormControlFunc<{
+  accept?: string;
+  multiple?: boolean;
+  required?: boolean;
+}> = ({ accept = "image/*", multiple = false, ...props }) => (
+  <FormBase {...props}>
+    {({ onChange, value, ...field }) => {
+      const items: ImageFieldItem[] = Array.isArray(value)
+        ? value.filter(isImageFieldItem)
+        : isImageFieldItem(value)
+          ? [value]
+          : [];
+
+      return (
+        <div className="space-y-3">
+          <Input
+            {...field}
+            type="file"
+            accept={accept}
+            multiple={multiple}
+            className={cn(
+              "h-auto min-h-16 cursor-pointer border-dashed border-muted-foreground/30 bg-muted/20 p-3 text-sm text-muted-foreground",
+              "transition-colors hover:border-primary/50 hover:bg-muted/40",
+              "file:mr-3 file:cursor-pointer file:rounded-md file:border file:border-dashed file:border-blue-300 file:bg-blue-100 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-blue-800 file:transition-colors",
+              "hover:file:bg-blue-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+              "dark:file:border-blue-800 dark:file:bg-blue-950/50 dark:file:text-blue-300 dark:hover:file:bg-blue-900/50",
+            )}
+            onChange={(event) => {
+              const files = Array.from(event.currentTarget.files ?? []);
+              if (files.length === 0) return;
+
+              // Keep existing image URLs and append newly selected files.
+              const nextItems = multiple
+                ? [...items, ...files]
+                : [files[0]];
+              onChange(multiple ? nextItems : nextItems[0] ?? null);
+
+              // Allow selecting the same file again after removing it.
+              event.currentTarget.value = "";
+            }}
+          />
+
+          {items.length > 0 && (
+            <ul className="space-y-2">
+              {items.map((item, index) => (
+                <FormImageItem
+                  key={getImageFieldItemKey(item, index)}
+                  item={item}
+                  index={index}
+                  onRemove={(itemIndex) => {
+                    const nextItems = items.filter(
+                      (_, currentIndex) => currentIndex !== itemIndex,
+                    );
+                    onChange(multiple ? nextItems : nextItems[0] ?? null);
+                  }}
+                />
+              ))}
+            </ul>
+          )}
+        </div>
+      );
+    }}
+  </FormBase>
+);

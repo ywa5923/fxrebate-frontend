@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { getFormSchema } from "@/components/XForm/schema";
 import { Form } from "@/components/ui/form";
-import {  FormSelect, FormCheckbox, FormInput, FormTextarea, FormNumber } from "@/components/XForm/form-components";
+import {  FormSelect, FormCheckbox, FormInput, FormTextarea, FormNumber,  FormImage, } from "@/components/XForm/form-components";
 
 import { ArrayFields } from "@/components/XForm/form-components";
 import { FormMultiSelect } from "@/components/XForm/form-multiselect";
@@ -67,6 +67,8 @@ function makeDefaultValues<T extends Record<string, unknown>>(formConfig: XFormD
         else if (f.type === 'number') fieldValue = '';
         else if (f.type === 'multiselect') fieldValue = [];
         else if (f.type === 'array_field' || f.type === 'array_fields') fieldValue = [];
+        else if (f.type === "image") fieldValue = f.multiple ? [] : null;
+
         else fieldValue = '';
       }
       sectionDefaultValue[fieldKey] = fieldValue ;
@@ -194,15 +196,70 @@ export default function XForm({ formConfig,formConfigApiUrl,  resourceId, resour
     method = 'PUT';
    }
 
+   const hasFiles = Object.values(formFlatData).some(
+     (value) =>
+       value instanceof File ||
+       (Array.isArray(value) && value.some((item) => item instanceof File)),
+   );
 
-   const jsonBody= JSON.stringify(formFlatData,(_k, v) => (v === undefined ? null : v));
+   let body: BodyInit;
+   let requestMethod = method;
 
-   thisLogger.debug("Xform json submitted data", {apiUrl,jsonBody});
+   if (hasFiles) {
+     const formData = new FormData();
 
+     Object.entries(formFlatData).forEach(([key, value]) => {
+       if (value instanceof File) {
+         formData.append(key, value);
+       } else if (
+         Array.isArray(value) &&
+         value.some((item) => item instanceof File)
+       ) {
+         value.forEach((item) => {
+           if (item instanceof File) {
+             formData.append(`${key}[]`, item);
+           } else if (key === "images") {
+             // PHP parses text and file parts into separate multipart arrays.
+             // Keep retained icon URLs in their own field so uploads cannot overwrite them.
+             formData.append("existing_images[]", String(item));
+           } else {
+             formData.append(`${key}[]`, String(item));
+           }
+         });
+       } else if (value !== null && value !== undefined) {
+         formData.append(
+           key,
+           typeof value === "object" ? JSON.stringify(value) : String(value),
+         );
+       }
+     });
+
+     if (method === "PUT") {
+       formData.append("_method", "PUT");
+       requestMethod = "POST";
+     }
+
+     body = formData;
+   } else {
+     body = JSON.stringify(formFlatData, (_key, value) =>
+       value === undefined ? null : value,
+     );
+   }
+    thisLogger.debug("Xform json submitted data", {apiUrl,body});
    const response = await apiClient<DynamicOption>(apiUrl, true, {
-    method: method,
-    body: jsonBody,
+     method: requestMethod,
+     body,
    });
+
+
+  //const jsonBody= JSON.stringify(formFlatData,(_k, v) => (v === undefined ? null : v));
+
+
+
+   // const response = await apiClient<DynamicOption>(apiUrl, true, {
+   //  method: method,
+   //  body: jsonBody,
+   // });
    if (response.success && response.data) {
 
 
@@ -275,6 +332,19 @@ export default function XForm({ formConfig,formConfigApiUrl,  resourceId, resour
                                         )
                                      case "array_fields":
                                       return <ArrayFields key={fieldKey} control={form.control} name={sectionKey + "." + fieldKey} fieldDef={f} required={f?.required} />
+                                     case "image":
+                                        return (
+                                          <FormImage
+                                            key={fieldKey}
+                                            control={form.control}
+                                            name={sectionKey + "." + fieldKey}
+                                            label={f.label}
+                                            required={f.required}
+                                            accept={f.accept ?? "image/*"}
+                                            multiple={f.multiple ?? false}
+                                          />
+                                        );
+
                                     default:
                                       return null;
                                   }

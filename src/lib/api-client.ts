@@ -29,7 +29,7 @@ export async function apiClient<T, TFilters = FTFilters<T>>(
   options: RequestInit = {},
   errorMode: ErrorMode = ErrorMode.Return
 ): Promise<ApiClientResponse<T, TFilters>> {
-  
+
   const log = logger.child("lib/api-client/apiClient");
   const requestUrl = `${BASE_URL}${url}`;
 
@@ -40,12 +40,24 @@ export async function apiClient<T, TFilters = FTFilters<T>>(
     token = await getBearerToken();
   }
 
+  //in XForm, forms with images are sent as FormData
+  const isFormDataBody =
+    typeof FormData !== "undefined" && options.body instanceof FormData;
+
   const headers: HeadersInit = {
-    "Content-Type": "application/json",
-    "Accept": "application/json",
+    ...(!isFormDataBody && { "Content-Type": "application/json" }),
+    Accept: "application/json",
     ...(token && { Authorization: `Bearer ${token}` }),
     ...options.headers,
   };
+
+
+  // const headers: HeadersInit = {
+  //   "Content-Type": "application/json",
+  //   "Accept": "application/json",
+  //   ...(token && { Authorization: `Bearer ${token}` }),
+  //   ...options.headers,
+  // };
 
   let response: Response;
   try {
@@ -103,7 +115,3 @@ export async function apiClient<T, TFilters = FTFilters<T>>(
         form_config: serverJsonResponse?.form_config,
       };
 }
-
-
-
-
