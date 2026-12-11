@@ -1,4 +1,5 @@
 import { CircleDollarSign } from "lucide-react";
+import Image from "next/image";
 
 import ada from "cryptocurrency-icons/svg/color/ada.svg";
 import bch from "cryptocurrency-icons/svg/color/bch.svg";
@@ -15,7 +16,9 @@ import xlm from "cryptocurrency-icons/svg/color/xlm.svg";
 import xmr from "cryptocurrency-icons/svg/color/xmr.svg";
 import xrp from "cryptocurrency-icons/svg/color/xrp.svg";
 
-const icons: Record<string, string> = {
+type IconAsset = string | { src: string };
+
+const icons: Record<string, IconAsset> = {
   ADA: ada,
   BCH: bch,
   BNB: bnb,
@@ -42,7 +45,8 @@ export function CryptoCurrencyIcon({
   className = "size-5",
 }: Props) {
   const code = currency?.trim().toUpperCase();
-  const src = code ? icons[code] : undefined;
+  const asset = code ? icons[code] : undefined;
+  const src = typeof asset === "string" ? asset : asset?.src;
 
   if (!src) {
     return (
@@ -54,9 +58,12 @@ export function CryptoCurrencyIcon({
   }
 
   return (
-    <img
+    <Image
       src={src}
       alt={code ?? ""}
+      width={20}
+      height={20}
+      unoptimized
       className={`inline-block shrink-0 ${className}`}
     />
   );

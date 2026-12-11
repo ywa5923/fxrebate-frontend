@@ -1,5 +1,5 @@
 import { OptionValue } from "./OptionValue"
-import { InfoSection } from "./InfoSections"
+import { InfoSection } from "./InfoSection"
 
 export interface Option {
     id: number
@@ -16,6 +16,6 @@ export interface Option {
     visible_for_user?: number|boolean
     info_section_layout: "vertical" | "horizontal"
     info_sections?: InfoSection[]
-    meta_data?: { value: string; label: string }[]
+    meta_data?: { value: string; label: string, icon_url?: string | null; }[]
     option_values?: OptionValue[]
   }

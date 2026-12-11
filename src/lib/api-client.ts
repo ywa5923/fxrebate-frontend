@@ -23,6 +23,42 @@ export interface ServerJsonResponse<T, TFilters = FTFilters<T>> {
   form_config?: XFormDefinition;
 }
 
+function resolveApiUrl(path: string): string {
+  if (
+    typeof path !== "string" ||
+    !path.startsWith("/") ||
+    path.startsWith("//") ||
+    /[\\\s#]/.test(path)
+  ) {
+    throw new Error("Invalid API path");
+  }
+
+  const baseUrl = new URL(BASE_URL);
+
+  const requestUrl = new URL(
+    `${BASE_URL.replace(/\/+$/, "")}${path}`
+  );
+
+  // Prevent requests to external origins.
+  if (requestUrl.origin !== baseUrl.origin) {
+    throw new Error("Invalid API origin");
+  }
+
+  // Prevent requests outside the configured API base path.
+  const basePath = baseUrl.pathname.replace(/\/+$/, "");
+
+  if (
+    basePath &&
+    requestUrl.pathname !== basePath &&
+    !requestUrl.pathname.startsWith(`${basePath}/`)
+  ) {
+    throw new Error("Invalid API path");
+  }
+
+  return requestUrl.toString();
+}
+
+
 export async function apiClient<T, TFilters = FTFilters<T>>(
   url: string,
   useCookieToken: UseTokenAuth | boolean = UseTokenAuth.No,
@@ -31,8 +67,8 @@ export async function apiClient<T, TFilters = FTFilters<T>>(
 ): Promise<ApiClientResponse<T, TFilters>> {
 
   const log = logger.child("lib/api-client/apiClient");
-  const requestUrl = `${BASE_URL}${url}`;
-
+  //const requestUrl = `${BASE_URL}${url}`;
+  const requestUrl = resolveApiUrl(url);
   log.debug('ApiClient requestUrl',{requestUrl});
 
   let token = null;
@@ -44,12 +80,27 @@ export async function apiClient<T, TFilters = FTFilters<T>>(
   const isFormDataBody =
     typeof FormData !== "undefined" && options.body instanceof FormData;
 
-  const headers: HeadersInit = {
-    ...(!isFormDataBody && { "Content-Type": "application/json" }),
-    Accept: "application/json",
-    ...(token && { Authorization: `Bearer ${token}` }),
-    ...options.headers,
-  };
+  const headers = new Headers(options.headers);
+
+  headers.set("Accept", "application/json");
+
+  if (isFormDataBody) {
+      headers.delete("Content-Type");
+  } else if (!headers.has("Content-Type")) {
+      headers.set("Content-Type", "application/json");
+  }
+
+  if (token) {
+      headers.set("Authorization", `Bearer ${token}`);
+  } else {
+      headers.delete("Authorization");
+  }
+  // const headers: HeadersInit = {
+  //   ...(!isFormDataBody && { "Content-Type": "application/json" }),
+  //   Accept: "application/json",
+  //   ...(token && { Authorization: `Bearer ${token}` }),
+  //   ...options.headers,
+  // };
 
 
   // const headers: HeadersInit = {
@@ -61,7 +112,7 @@ export async function apiClient<T, TFilters = FTFilters<T>>(
 
   let response: Response;
   try {
-    response = await fetch(requestUrl, { ...options, headers });
+    response = await fetch(requestUrl, { ...options, headers, redirect: "manual" });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unexpected error";
     log.error("ApiClient Network exception", { url: requestUrl, message });

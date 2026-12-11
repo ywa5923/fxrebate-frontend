@@ -12,16 +12,7 @@ import { cn } from "@/lib/utils";
 import { Plus, Trash2 } from "lucide-react";
 import { FormLabel } from "@/components/ui/form";
 import { TooltipProvider, Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
-import { Flag } from "@/components/Flag";
-import { FiatCurrencyIcon } from "@/components/FiatCurrencyIcon";
-import { CryptoCurrencyIcon } from "@/components/CryptoCurrencyIcon";
-import { FundingMethodIcon } from "@/components/FundingMethodIcon";
-import { getCountryCode } from "@/lib/getCountryCode";
-import { getCryptoCurrencyCode } from "@/lib/getCryptoCurrencyCode";
-import { formatCountryOptionLabel } from "@/lib/formatCountryOptionLabel";
-import { formatFiatCurrencyOptionLabel } from "@/lib/formatFiatCurrencyOptionLabel";
-import { formatCryptoCurrencyOptionLabel } from "@/lib/formatCryptoCurrencyOptionLabel";
-import { formatFundingMethodOptionLabel } from "@/lib/formatFundingMethodOptionLabel";
+import { OptionLabel } from "@/components/OptionsForm/OptionLabel";
 import { getReactSelectStyles } from "@/lib/reactSelectStyles";
 import { reactSelectMultiComponents } from "@/components/OptionsForm/reactSelectMultiComponents";
 import Image from "next/image";
@@ -34,6 +25,12 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 
+type SelectOption = {
+  value: string;
+  label: string;
+  icon_url?: string | null;
+};
+
 export function renderFormField(
     option: Option,
     formField: ControllerRenderProps<FieldValues, string>,
@@ -42,7 +39,7 @@ export function renderFormField(
     fileInputKey: number,
     type: "cols" | "vertical" = "cols",
     isDark = false,
-    ) {
+) {
     const multiSelectStyles = getReactSelectStyles(isDark);
     switch (option.form_type) {
       case "numberWithUnit":
@@ -85,13 +82,11 @@ export function renderFormField(
                   <SelectValue placeholder="Unit" />
                 </SelectTrigger>
                 <SelectContent>
-                  {option.meta_data?.map(
-                    (metaData: { value: string; label: string }) => (
-                      <SelectItem key={metaData?.value} value={metaData?.value}>
-                        {metaData?.label}
-                      </SelectItem>
-                    ),
-                  )}
+                  {option.meta_data?.map((metaData) => (
+                    <SelectItem key={metaData.value} value={metaData.value}>
+                      <OptionLabel item={metaData} formType={option.form_type} />
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -188,7 +183,7 @@ export function renderFormField(
                       key={`${metaData.value}-${idx}`}
                       value={metaData?.value}
                     >
-                      {metaData?.label}
+                      <OptionLabel item={metaData} formType={option.form_type} />
                     </SelectItem>
                   ))}
               </SelectContent>
@@ -218,13 +213,7 @@ export function renderFormField(
                       key={`${metaData.value}-${idx}`}
                       value={metaData?.value}
                     >
-                      <span className="flex items-center gap-2">
-                        <Flag
-                          country={getCountryCode(metaData?.value)}
-                          className="rounded-sm"
-                        />
-                        {metaData?.label}
-                      </span>
+                      <OptionLabel item={metaData} formType={option.form_type} />
                     </SelectItem>
                   ))}
               </SelectContent>
@@ -254,10 +243,7 @@ export function renderFormField(
                       key={`${metaData.value}-${idx}`}
                       value={metaData?.value}
                     >
-                      <span className="flex items-center gap-2">
-                        <FiatCurrencyIcon currency={metaData?.value} />
-                        {metaData?.label}
-                      </span>
+                      <OptionLabel item={metaData} formType={option.form_type} />
                     </SelectItem>
                   ))}
               </SelectContent>
@@ -287,12 +273,7 @@ export function renderFormField(
                       key={`${metaData.value}-${idx}`}
                       value={metaData?.value}
                     >
-                      <span className="flex items-center gap-2">
-                        <CryptoCurrencyIcon
-                          currency={getCryptoCurrencyCode(metaData?.value)}
-                        />
-                        {metaData?.label}
-                      </span>
+                      <OptionLabel item={metaData} formType={option.form_type} />
                     </SelectItem>
                   ))}
               </SelectContent>
@@ -322,10 +303,7 @@ export function renderFormField(
                       key={`${metaData.value}-${idx}`}
                       value={metaData?.value}
                     >
-                      <span className="flex items-center gap-2">
-                        <FundingMethodIcon method={metaData?.value} />
-                        {metaData?.label}
-                      </span>
+                      <OptionLabel item={metaData} formType={option.form_type} />
                     </SelectItem>
                   ))}
               </SelectContent>
@@ -336,11 +314,14 @@ export function renderFormField(
       case "multiple_select":
         return (
           <div>
-            <Multiselect
+            <Multiselect<SelectOption, true>
               options={option.meta_data}
               isMulti
               classNamePrefix="react-select"
               instanceId={option.slug} // Add stable instanceId to prevent hydration errors
+              formatOptionLabel={(item) => (
+                <OptionLabel item={item} formType={option.form_type} />
+              )}
               styles={multiSelectStyles}
               components={reactSelectMultiComponents}
               hideSelectedOptions={false}
@@ -348,9 +329,7 @@ export function renderFormField(
               onChange={(selected) => {
                 // Store the actual array of selected values
                 const values = selected
-                  ? (selected as readonly { value: string }[]).map(
-                      (item) => item.value,
-                    )
+                  ? selected.map((item) => item.value)
                   : [];
                 formField.onChange(values);
 
@@ -376,12 +355,14 @@ export function renderFormField(
       case "country_multiple_select":
         return (
           <div>
-            <Multiselect
+            <Multiselect<SelectOption, true>
               options={option.meta_data}
               isMulti
               classNamePrefix="react-select"
               instanceId={option.slug}
-              formatOptionLabel={formatCountryOptionLabel}
+              formatOptionLabel={(item) => (
+                <OptionLabel item={item} formType={option.form_type} />
+              )}
               styles={multiSelectStyles}
               components={reactSelectMultiComponents}
               hideSelectedOptions={false}
@@ -411,12 +392,14 @@ export function renderFormField(
       case "fiat_currency_multiple_select":
         return (
           <div>
-            <Multiselect
+            <Multiselect<SelectOption, true>
               options={option.meta_data}
               isMulti
               classNamePrefix="react-select"
               instanceId={option.slug}
-              formatOptionLabel={formatFiatCurrencyOptionLabel}
+              formatOptionLabel={(item) => (
+                <OptionLabel item={item} formType={option.form_type} />
+              )}
               styles={multiSelectStyles}
               components={reactSelectMultiComponents}
               hideSelectedOptions={false}
@@ -446,12 +429,14 @@ export function renderFormField(
       case "crypto_currency_multiple_select":
         return (
           <div>
-            <Multiselect
+            <Multiselect<SelectOption, true>
               options={option.meta_data}
               isMulti
               classNamePrefix="react-select"
               instanceId={option.slug}
-              formatOptionLabel={formatCryptoCurrencyOptionLabel}
+              formatOptionLabel={(item) => (
+                <OptionLabel item={item} formType={option.form_type} />
+              )}
               styles={multiSelectStyles}
               components={reactSelectMultiComponents}
               hideSelectedOptions={false}
@@ -481,12 +466,14 @@ export function renderFormField(
       case "funding_method_multiple_select":
         return (
           <div>
-            <Multiselect
+            <Multiselect<SelectOption, true>
               options={option.meta_data}
               isMulti
               classNamePrefix="react-select"
               instanceId={option.slug}
-              formatOptionLabel={formatFundingMethodOptionLabel}
+              formatOptionLabel={(item) => (
+                <OptionLabel item={item} formType={option.form_type} />
+              )}
               styles={multiSelectStyles}
               components={reactSelectMultiComponents}
               hideSelectedOptions={false}
@@ -549,7 +536,7 @@ export function renderFormField(
                     id={`${option.slug}-${metaData.value}`}
                   />
                   <label htmlFor={`${option.slug}-${metaData.value}`}>
-                    {metaData.label}
+                    <OptionLabel item={metaData} formType={option.form_type} />
                   </label>
                 </div>
               ))}

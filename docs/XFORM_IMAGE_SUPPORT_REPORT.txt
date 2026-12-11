@@ -1,0 +1,66 @@
+RAPORT: SUPORT PENTRU IMAGINI ÎN XFORM
+Data raportului: 11 decembrie 2026
+Interval analizat: 10–11 decembrie 2026
+
+REZUMAT
+În ultimele două zile, XForm a primit suport pentru câmpuri de imagine simple și multiple, inclusiv în rândurile dinamice de tip array. Implementarea acoperă afișarea și preview-ul, validarea configurabilă, păstrarea imaginilor deja salvate în modul edit și trimiterea fișierelor prin multipart/form-data. S-a refactorizat fluxul de date și submit pentru a separa responsabilitățile și a reduce riscurile de securitate.
+
+1. CÂMPUL IMAGE ȘI CONFIGURAȚIA
+Fișiere relevante: src/types/xform.ts, src/components/XForm/XForm.tsx, src/components/XForm/form-components.tsx
+
+- Tipul XFormField include setările pentru imagini: accept, accepted_mime_types, multiple, max_files și max_size_kb.
+- XForm recunoaște câmpul de tip image atât la nivelul formularului, cât și în câmpurile din array.
+- Un câmp poate primi un singur fișier sau mai multe, în funcție setarea multiple.
+- Pentru câmpurile multiple, fiecare selecție nouă se adaugă la imaginile deja selectate; pentru câmpurile simple, selecția nouă înlocuiește fișierul anterior.
+
+2. RENDERING ȘI PREVIEW
+Fișier relevant: src/components/XForm/form-components.tsx
+
+- Componenta reutilizabilă FormImage afișează inputul de fișier și lista imaginilor selectate.
+- Fișierele nou selectate primesc preview local prin URL.createObjectURL; URL-ul este eliberat la cleanup.
+- URL-urile imaginilor deja salvate sunt afișate ca preview și link.
+- Utilizatorul poate elimina individual o imagine; în modul multiple poate păstra imaginile existente și adăuga altele.
+- Câmpul image este folosit și de rendererul câmpurilor din array, astfel încât rândurile dinamice pot conține imagini.
+
+3. VALIDĂRI AUTOMATE
+Fișier relevant: src/components/XForm/schema.ts
+
+- Validarea este generată automat din configurația XForm și rulează prin Zod resolver/React Hook Form.
+- Verifică dacă valoarea este File sau URL existent, dacă imaginea este obligatorie, limita de dimensiune și tipurile MIME acceptate.
+- Pentru multiple, verifică numărul maxim de imagini și cerința de cel puțin o imagine atunci când câmpul este obligatoriu.
+- accept este disponibil pentru selectorul de fișiere; accepted_mime_types permite validarea efectivă MIME, inclusiv tipuri wildcard implementate de schema.
+
+4. CREATE, EDIT ȘI PĂSTRAREA IMAGINILOR
+Fișiere relevante: src/components/XForm/XForm.tsx, src/components/XForm/form-helpers.ts, src/components/XForm/actions.ts
+
+- În create, defaulturile inițializează imaginile multiple ca [] și imaginea simplă ca null.
+- În edit, XForm încarcă datele existente și le trece prin makeDefaultValues; URL-urile salvate rămân valori valide în formular și apar în preview.
+- Dacă utilizatorul nu elimină o imagine existentă, URL-ul ei este păstrat la submit.
+- Fișierele noi și URL-urile păstrate sunt serializate separat pentru multipart. Pentru imagini multiple, fișierele folosesc numele câmpului cu [] iar URL-urile păstrate folosesc existing_...[]. Pentru câmpurile imbricate, helperul construiește chei cu bracket notation.
+- Dacă formularul nu conține fișiere noi, payloadul rămâne JSON. Dacă există fișiere, se trimite FormData; la edit, PUT este transmis prin POST cu _method=PUT pentru compatibilitate cu backendul.
+
+5. REFACTORIZAREA XFORM
+Fișiere relevante: src/components/XForm/actions.ts, src/components/XForm/submitHandler.ts, src/components/XForm/form-helpers.ts, src/components/XForm/XForm.tsx, src/components/XForm/schema.ts, src/lib/flattenObject.ts
+
+- Logica de fetch pentru configurație și datele entității a fost mutata in fisierul actions.ts.
+- Construirea submitului și tratarea succesului/erorii este separată în submitHandler.ts.
+- Normalizarea defaulturilor, detectarea fișierelor și serializarea multipart sunt grupate în form-helpers.ts.
+- XForm.tsx se ocupă de integrarea acestor funcții cu React Hook Form și de randarea formularului.
+
+6. OPTIONFORM: ICOANE CUSTOM DIN CLOUDFLARE R2
+Fișiere relevante: src/components/OptionsForm/OptionLabel.tsx, src/components/OptionsForm/renderFormField.tsx, src/types/Option.ts
+
+- Opțiunile dinamice pot include icon_url în fiecare element din meta_data; tipul este declarat în Option.ts.
+- OptionLabel primește elementul metaData și tipul câmpului. Citește item.icon_url și îl folosește direct ca URL complet. Nu compune calea către imagine.
+- URL-ul este acceptat dacă este valid și are originea publică R2 configurată în componentă: https://pub-3cbdb33cc7ba41f996c3316b5dd20bbc.r2.dev. De exemplu, URL-ul complet către dropdown-lists/funding_methods/x-pay.webp poate fi folosit direct.
+- Când icon_url este valid, imaginea R2 are prioritate și înlocuiește iconul local/importat pentru acea opțiune. Nu se afișează ambele imagini.
+- Dacă icon_url lipsește, nu este valid sau imaginea nu se încarcă, OptionLabel revine la iconul standard al tipului de câmp.
+- Unele liste de selecție afișează implicit icoane încărcate din resurse importate în cod: țările și valutele fiat folosesc steagurile din flag-icons, criptomonedele folosesc SVG-urile din pachetul cryptocurrency-icons, iar metodele de plată folosesc imaginile importate din src/assets/funding_methods. Când o opțiune are icon_url valid și imaginea se încarcă, OptionLabel afișează imaginea custom din R2 în locul icoanei implicite pentru acea opțiune.
+- renderFormField folosește OptionLabel pentru selecturi simple, multiselecturi și opțiunile radio. La multiselect, formatOptionLabel aplică aceeași regulă atât în meniu, cât și pentru valorile alese.
+- Dimensiunile imaginilor custom sunt 20 × 20 px în general și 72 × 28 px pentru metodele de plată, ca să păstreze proporțiile logo-urilor orizontale.
+
+REZULTATUL PRIORITĂȚII ICOANELOR
+icon_url valid și încărcat → imaginea personalizată din R2.
+icon_url absent/invalid sau imaginea nu se încarcă → iconul local/importat asociat form_type-ului.
+
+Această logică privește selecturile din OptionsForm. XForm-ul din secțiunile anterioare este un sistem separat și nu folosește OptionLabel.
