@@ -231,7 +231,15 @@ function FormMultiSelectControl({
 
   React.useEffect(() => {
     if (!open || !remoteSearchUrl) return;
-    searchServer(search);
+
+    // TODO: Replace Server Actions with a more suitable transport for live search.
+    // Next.js queues Server Action calls, causing newer search requests
+    // to wait for previous ones to complete.
+    // Live search requires concurrent requests, cancellation of outdated
+    // requests, and immediate execution of the latest search.
+    // Remote search is temporarily disabled until a proper solution is implemented.
+
+    // searchServer(search);
   }, [open, remoteSearchUrl, search, searchServer]);
 
   React.useEffect(() => {

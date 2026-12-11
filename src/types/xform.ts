@@ -33,6 +33,7 @@ export interface XFormField {
     validation?: fieldValidation;
     fields?: Record<string, Omit<XFormField, 'fields'>>;//this is for array fields
     accept?: string;
+    accepted_mime_types?: string[];
     multiple?: boolean;
     max_files?: number | null;
     max_size_kb?: number | null;

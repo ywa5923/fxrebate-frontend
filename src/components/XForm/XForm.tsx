@@ -4,7 +4,7 @@ import { z } from "zod";
 import { getFormSchema } from "@/components/XForm/schema";
 import { Form } from "@/components/ui/form";
 import {  FormSelect, FormCheckbox, FormInput, FormTextarea, FormNumber,  FormImage, } from "@/components/XForm/form-components";
-
+import { getXFormConfig, getXFormItem } from "./actions";
 import { ArrayFields } from "@/components/XForm/form-components";
 import { FormMultiSelect } from "@/components/XForm/form-multiselect";
 import { useEffect } from "react";
@@ -15,68 +15,14 @@ import { SelectItem } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { XFormDefinition, XFormSection, XFormField, XFormOption } from "@/types";
 
-import { apiClient} from "@/lib/api-client";
-import { DynamicOption } from "@/types";
-
 import { toast } from "sonner";
 import { useState } from "react";
-import { flattenObject } from "@/lib/flattenObject";
+import { makeDefaultValues } from "./form-helpers";
+import { createXFormSubmitHandler } from "./submitHandler";
 import { Loader2 } from "lucide-react";
 import logger from "@/lib/logger";
 
 const thisLogger = logger.child('components/XForm/XForm.tsx');
-//==============Make default values for the form==============//
-/** Select options use "1"/"0"; API may send true/false/1/0/"1"/"0". */
-function toSelectValue(value: unknown): string {
-  if (value === true || value === 1 || value === "1") return "1";
-  if (value === false || value === 0 || value === "0") return "0";
-  if (value == null) return "";
-  return String(value);
-}
-
-//Generate default values for empty form or form with data
-function makeDefaultValues<T extends Record<string, unknown>>(formConfig: XFormDefinition, rowData: T): Record<string, unknown> {
-  const defaultData: Record<string, unknown> = {};
-  Object.entries(formConfig.sections ?? {}).forEach(([sectionKey, section]: [string, XFormSection]) => {
-
-    const sectionDefaultValue: Record<string, unknown> = {};
-    Object.entries(section.fields ?? {}).forEach(([fieldKey, f]: [string, XFormField]) => {
-
-      let fieldValue = null;
-      if (Object.keys(rowData).length > 0) {
-        if (f.type === "select") {
-          fieldValue = toSelectValue(rowData[fieldKey]);
-        } else if (f.type === "array_field" || f.type === "array_fields") {
-          //for array_field and array_fields, the rowData[fieldKey] is an array of objects
-
-          const rows = Array.isArray(rowData[fieldKey]) ? rowData[fieldKey] : [];
-          fieldValue = rows.map((row: Record<string, unknown>) => {
-            const item = { ...row };
-            Object.entries(f.fields ?? {}).forEach(([subKey, subField]) => {
-              if (subField.type === "select") {
-                item[subKey] = toSelectValue(item[subKey]);
-              }
-            });
-            return item;
-          });
-        } else {
-          fieldValue = rowData[fieldKey];
-        }
-      } else {
-        if (f.type === 'checkbox' || f.type === 'boolean') fieldValue = false;
-        else if (f.type === 'number') fieldValue = '';
-        else if (f.type === 'multiselect') fieldValue = [];
-        else if (f.type === 'array_field' || f.type === 'array_fields') fieldValue = [];
-        else if (f.type === "image") fieldValue = f.multiple ? [] : null;
-
-        else fieldValue = '';
-      }
-      sectionDefaultValue[fieldKey] = fieldValue ;
-    });
-    defaultData[sectionKey] = sectionDefaultValue;
-  });
-  return defaultData;
-}
 
 type XFormProps = {
   getItemUrl?: string;
@@ -126,7 +72,7 @@ export default function XForm({ formConfig,formConfigApiUrl,  resourceId, resour
         if (mode === 'create' || !resolvedConfig) {
           const formDefUrl = formConfigApiUrl ?? resourceApiUrl + "/form-config";
           thisLogger.debug("fetching form configuration", {formDefUrl: formDefUrl});
-          const response = await apiClient<XFormDefinition>(formDefUrl, true);
+          const response = await getXFormConfig(formDefUrl);
           if (cancelled) return;
 
           if (!response.success || !response.data) {
@@ -143,7 +89,7 @@ export default function XForm({ formConfig,formConfigApiUrl,  resourceId, resour
           const apiUrl = resourceId != null
             ? `${getItemUrl}/${resourceId}`
             : getItemUrl;
-          const response = await apiClient<Record<string, unknown>>(apiUrl, true);
+          const response = await getXFormItem(apiUrl);
           if (cancelled) return;
 
           if (!response.success || !response.data) {
@@ -181,103 +127,13 @@ export default function XForm({ formConfig,formConfigApiUrl,  resourceId, resour
 
   const { isDirty,isSubmitting } = form.formState;
 
-  const onSubmit = async (data: z.infer<typeof formSchema>) => {
-    //if second param is true, it will skip empty values si empty values are not sent to the server
-   const formFlatData = flattenObject(data);
-   let apiUrl : string;
-   let method : string;
-   if(mode === 'create'){
-    apiUrl = resourceApiUrl;
-    method = 'POST';
-   }else{
-     apiUrl = resourceId != null
-       ? `${resourceApiUrl}/${resourceId}`
-       : resourceApiUrl;
-    method = 'PUT';
-   }
-
-   const hasFiles = Object.values(formFlatData).some(
-     (value) =>
-       value instanceof File ||
-       (Array.isArray(value) && value.some((item) => item instanceof File)),
-   );
-
-   let body: BodyInit;
-   let requestMethod = method;
-
-   if (hasFiles) {
-     const formData = new FormData();
-
-     Object.entries(formFlatData).forEach(([key, value]) => {
-       if (value instanceof File) {
-         formData.append(key, value);
-       } else if (
-         Array.isArray(value) &&
-         value.some((item) => item instanceof File)
-       ) {
-         value.forEach((item) => {
-           if (item instanceof File) {
-             formData.append(`${key}[]`, item);
-           } else if (key === "images") {
-             // PHP parses text and file parts into separate multipart arrays.
-             // Keep retained icon URLs in their own field so uploads cannot overwrite them.
-             formData.append("existing_images[]", String(item));
-           } else {
-             formData.append(`${key}[]`, String(item));
-           }
-         });
-       } else if (value !== null && value !== undefined) {
-         formData.append(
-           key,
-           typeof value === "object" ? JSON.stringify(value) : String(value),
-         );
-       }
-     });
-
-     if (method === "PUT") {
-       formData.append("_method", "PUT");
-       requestMethod = "POST";
-     }
-
-     body = formData;
-   } else {
-     body = JSON.stringify(formFlatData, (_key, value) =>
-       value === undefined ? null : value,
-     );
-   }
-    thisLogger.debug("Xform json submitted data", {apiUrl,body});
-   const response = await apiClient<DynamicOption>(apiUrl, true, {
-     method: requestMethod,
-     body,
-   });
-
-
-  //const jsonBody= JSON.stringify(formFlatData,(_k, v) => (v === undefined ? null : v));
-
-
-
-   // const response = await apiClient<DynamicOption>(apiUrl, true, {
-   //  method: method,
-   //  body: jsonBody,
-   // });
-   if (response.success && response.data) {
-
-
-    toast.success(method === 'POST' ? "Item created successfully" : "Item updated successfully");
-
-    router.refresh();
-
-    if(onSubmitted){
-      //call the onSubmitted function to cloase the modal form by setting the open state to false
-      onSubmitted();
-    }
-   } else {
-
-    toast.error(response.message);
-   }
-   thisLogger.debug("XFormData", data);
-   thisLogger.debug("XFormFlatData", formFlatData);
-  }
+  const onSubmit = createXFormSubmitHandler<z.infer<typeof formSchema>>({
+    mode,
+    resourceApiUrl,
+    resourceId,
+    refresh: () => router.refresh(),
+    onSubmitted,
+  });
 
     return (
          <div className="m-2">

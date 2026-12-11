@@ -6,6 +6,8 @@ import {
   FieldValues,
   Path,
   useFieldArray,
+  useFormContext,
+  useFormState,
 
 } from "react-hook-form";
 import { ReactNode, useEffect, useState } from "react";
@@ -195,6 +197,7 @@ function renderArrayInnerField<TFieldValues extends FieldValues>({
     control,
     name: fieldPath,
     label: inner?.label || "",
+    required: inner.required,
   };
 
   if (inner?.type === "textarea") {
@@ -290,7 +293,8 @@ export const ArrayFields = <
 >({
   control,
   name,
-  fieldDef
+  fieldDef,
+  required = false,
 }: {
   control: Control<TFieldValues>;
   name: string;
@@ -299,9 +303,23 @@ export const ArrayFields = <
   }) => {
   const arrayName = name as ArrayPath<TFieldValues>;
   const { fields, append, remove } = useFieldArray({control, name:arrayName});
+  const formState = useFormState({
+    control,
+    name: name as Path<TFieldValues>,
+  });
+  const { getFieldState } = useFormContext<TFieldValues>();
+  const { error } = getFieldState(name as Path<TFieldValues>, formState);
 
   return (
     <>
+      <FieldLabel>
+        {fieldDef.label}
+        {required && (
+          <span className="text-destructive ml-0.5" aria-hidden="true">
+            *
+          </span>
+        )}
+      </FieldLabel>
       {renderArrayFieldItems({
         fields,
         fieldDef,
@@ -309,6 +327,7 @@ export const ArrayFields = <
         name: String(name),
         remove,
       })}
+      {error && <FieldError errors={[error]} />}
       <div className="mt-3 flex justify-start">
         <Button
           type="button"

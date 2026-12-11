@@ -50,16 +50,48 @@ function generateFieldsSchema(fields: Record<string, XFormField>): Record<string
         }),
       );
     } else if (field.type === "image") {
+      const isRequired = field.required ?? validationObject.required ?? false;
+      const acceptedMimeTypes = (
+        field.accepted_mime_types?.length
+          ? field.accepted_mime_types
+          : field.accept?.split(",") ?? []
+      )
+        .map((mimeType) => mimeType.trim())
+        .filter(Boolean);
       const fileSchema = z.custom<File>(
         (value) => typeof File !== "undefined" && value instanceof File,
-      );
-      const fileOrUrlSchema = fileSchema.or(z.string());
-      const maxSizeBytes =
-        field.max_size_kb == null ? undefined : field.max_size_kb * 1024;
+        { message: `${field.label} must be an image file` },
+      ).superRefine((file, ctx) => {
+        const maxSizeBytes =
+          field.max_size_kb == null ? undefined : field.max_size_kb * 1024;
+
+        if (maxSizeBytes != null && file.size > maxSizeBytes) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `File must be at most ${field.max_size_kb} KB`,
+          });
+        }
+
+        if (
+          acceptedMimeTypes.length > 0 &&
+          !acceptedMimeTypes.some((acceptedMimeType) =>
+            matchesAcceptedMimeType(file.type, acceptedMimeType),
+          )
+        ) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `${field.label} must match an accepted file type (${acceptedMimeTypes.join(", ")})`,
+          });
+        }
+      });
+      const fileOrUrlSchema = z.union([
+        fileSchema,
+        z.string().min(1, { message: `${field.label} cannot be empty` }),
+      ]);
 
       if (field.multiple) {
-        baseSchema = z.array(fileOrUrlSchema).superRefine((files, ctx) => {
-          if (field.required && files.length === 0) {
+        const imagesSchema = z.array(fileOrUrlSchema).superRefine((files, ctx) => {
+          if (isRequired && files.length === 0) {
             ctx.addIssue({
               code: z.ZodIssueCode.custom,
               message: `${field.label} is required`,
@@ -72,34 +104,21 @@ function generateFieldsSchema(fields: Record<string, XFormField>): Record<string
               message: `Maximum ${field.max_files} files allowed`,
             });
           }
-
-          if (maxSizeBytes != null) {
-            files.forEach((file, index) => {
-              if (typeof file !== "string" && file.size > maxSizeBytes) {
-                ctx.addIssue({
-                  code: z.ZodIssueCode.custom,
-                  path: [index],
-                  message: `Each file must be at most ${field.max_size_kb} KB`,
-                });
-              }
-            });
-          }
         });
+
+        baseSchema = isRequired
+          ? imagesSchema
+          : imagesSchema.nullable().optional();
       } else {
-        const singleFileSchema = field.required
+        const singleFileSchema = isRequired
           ? fileOrUrlSchema
           : fileOrUrlSchema.nullable().optional();
 
         baseSchema = singleFileSchema.superRefine((file, ctx) => {
-          if (
-            file != null &&
-            typeof file !== "string" &&
-            maxSizeBytes != null &&
-            file.size > maxSizeBytes
-          ) {
+          if (file != null && field.max_files != null && field.max_files < 1) {
             ctx.addIssue({
               code: z.ZodIssueCode.custom,
-              message: `File must be at most ${field.max_size_kb} KB`,
+              message: `${field.label} allows no files`,
             });
           }
         });
@@ -118,6 +137,12 @@ function generateFieldsSchema(fields: Record<string, XFormField>): Record<string
           baseSchema = (baseSchema as z.ZodNumber).min(minVal, { message: minMessage });
         } else if (field.type === 'text' || field.type === 'textarea' ) {
           baseSchema = (baseSchema as z.ZodString).min(minVal, { message: minMessage + ' characters long' });
+        } else if (field.type === "array_fields") {
+          baseSchema = (baseSchema as z.ZodArray<z.ZodTypeAny>).min(minVal, {
+            message:
+              validationObject.min_message ??
+              `${field.label} must contain at least ${minVal} item${minVal === 1 ? "" : "s"}`,
+          });
         }
       } else if (validationKey === "max") {
         const maxVal = Number(validationValue);
@@ -166,7 +191,7 @@ function generateFieldsSchema(fields: Record<string, XFormField>): Record<string
     });
 
     // Apply optional AFTER all other validations
-    if (validationObject?.required === false) {
+    if (field.type !== "image" && validationObject?.required === false) {
       baseSchema = baseSchema.optional();
     }
 
@@ -188,4 +213,18 @@ function preprocessEmptyString(schema: z.ZodTypeAny) {
     val => (val === "" || val === SelectIteNoneValue || val === null ? undefined : val),
     schema
   )
+}
+
+function matchesAcceptedMimeType(fileMimeType: string, acceptedMimeType: string): boolean {
+  const [acceptedType, acceptedSubtype] = acceptedMimeType.toLowerCase().split("/");
+  const [fileType, fileSubtype] = fileMimeType.toLowerCase().split("/");
+
+  if (!acceptedType || !acceptedSubtype || !fileType || !fileSubtype) {
+    return false;
+  }
+
+  return (
+    (acceptedType === "*" || acceptedType === fileType) &&
+    (acceptedSubtype === "*" || acceptedSubtype === fileSubtype)
+  );
 }
