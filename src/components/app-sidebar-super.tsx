@@ -358,7 +358,6 @@ export function AppSidebarSuper({
                   const isEvaluationRules = link.name === 'Evaluation Rules';
                   const isChallengeMatrixHeadears = link.name === 'Challenge Matrix Headears';
                   const isRegulators = link.name === 'Regulators';
-                  const isIcons = link.name === 'Icons';
                   return (
                     <SidebarMenuItem key={link.name}>
                       <div className="flex items-center w-full">
@@ -432,9 +431,6 @@ export function AppSidebarSuper({
                           />
                         )}
 
-                        {isIcons && (
-                          <AddActionBtn resourceName="Icons" addApiUrl="/icons" />
-                        )}
                       </div>
                     </SidebarMenuItem>
                   );

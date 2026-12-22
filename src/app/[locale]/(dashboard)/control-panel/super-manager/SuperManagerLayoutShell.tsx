@@ -112,11 +112,6 @@ export default async function SuperManagerLayoutShell({children}: {params: Promi
       icon: 'Table'
     },
     {
-      name: 'Icons',
-      url: '/en/control-panel/super-manager/icons',
-      icon: 'FileText'
-    },
-    {
       name: 'Newsletters',
       url: '/en/control-panel/super-manager/newsletters',
       icon: 'Book'

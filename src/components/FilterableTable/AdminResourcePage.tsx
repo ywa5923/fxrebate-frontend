@@ -11,7 +11,7 @@ export default async function AdminResourcePage({
   label,
   searchParams,
 }: {
-  resource: 'site-rebates' | 'icons' | 'newsletters';
+  resource: 'site-rebates' | 'newsletters';
   label: string;
   searchParams: Promise<SearchParams<AdminResource>>;
 }) {

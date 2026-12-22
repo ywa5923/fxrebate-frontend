@@ -1,0 +1,475 @@
+{
+  "brokers": [
+    {
+      "slug": "admirals-admiral-markets",
+      "aliases": [
+        "admirals",
+        "admiral-markets"
+      ],
+      "trading_name": "Admirals (Admiral Markets)",
+      "logo": "/assets/brokers/admirals.png",
+      "website_url": "https://admirals.com/",
+      "legal_name": "Admiral Markets Pty Ltd"
+    },
+    {
+      "slug": "4xc",
+      "aliases": [
+        "4x-cube",
+        "4xcube"
+      ],
+      "trading_name": "4XC",
+      "logo": "/assets/brokers/4xc.webp",
+      "website_url": "https://4xc.com/",
+      "legal_name": "4xCube Ltd"
+    }
+  ],
+  "general_information": {
+    "available_in": [
+      {
+        "label": "United Kingdom",
+        "country_code": "gb"
+      }
+    ],
+    "ratings": {
+      "rank": 13,
+      "rank_total": 945,
+      "overall_score": 5,
+      "overall_rating_text": "1 (5.0 Excellent)",
+      "user_score": 5,
+      "user_rating_text": "1 (5.0 Excellent)",
+      "review_count": 8,
+      "forum_posts_count": 0,
+      "categories": [
+        {
+          "key": "user_rating",
+          "label": "User Rating",
+          "score": 5,
+          "count": 1,
+          "rating_text": "1 (5.0 Excellent)",
+          "weight": 3
+        },
+        {
+          "key": "popularity",
+          "label": "Popularity",
+          "score": 5,
+          "count": 1,
+          "rating_text": "1 (5.0 Excellent)",
+          "weight": 3
+        },
+        {
+          "key": "regulation",
+          "label": "Regulation",
+          "score": 5,
+          "count": 1,
+          "rating_text": "1 (5.0 Excellent)",
+          "weight": 3
+        },
+        {
+          "key": "pricing",
+          "label": "Pricing Rating",
+          "score": 5,
+          "count": 1,
+          "rating_text": "1 (5.0 Excellent)",
+          "weight": 3
+        },
+        {
+          "key": "features",
+          "label": "Features",
+          "score": 5,
+          "count": 1,
+          "rating_text": "1 (5.0 Excellent)",
+          "weight": 3
+        },
+        {
+          "key": "customer_support",
+          "label": "Customer Support",
+          "score": 5,
+          "count": 1,
+          "rating_text": "1 (5.0 Excellent)",
+          "weight": 3
+        }
+      ]
+    },
+    "broker_profile": {
+      "founded_year": 2001,
+      "categories": [
+        "Forex Broker",
+        "Forex Rebates"
+      ],
+      "headquarters": [
+        {
+          "country": "United States",
+          "coordinates": "39.8283,-98.5795"
+        }
+      ],
+      "offices_locations": [
+        "Belarus",
+        "Cyprus",
+        "Germany",
+        "Estonia",
+        "United Kingdom"
+      ]
+    },
+    "account_currency": [
+      "AUD",
+      "CHF",
+      "EUR",
+      "GBP",
+      "HUF",
+      "PLN",
+      "SGD",
+      "USD",
+      "BGN",
+      "RON",
+      "CZK",
+      "MXN",
+      "BRL",
+      "CLP"
+    ],
+    "supported_languages": [
+      {
+        "label": "English",
+        "country_code": "gb"
+      },
+      {
+        "label": "Malay",
+        "country_code": "my"
+      },
+      {
+        "label": "Simplified Chinese",
+        "country_code": "cn"
+      },
+      {
+        "label": "Traditional Chinese",
+        "country_code": "cn"
+      },
+      {
+        "label": "Greek",
+        "country_code": "gr",
+        "flag_code": "uy"
+      },
+      {
+        "label": "Hungarian",
+        "country_code": "hu"
+      },
+      {
+        "label": "Russian",
+        "country_code": "ru"
+      },
+      {
+        "label": "Indonesia",
+        "country_code": "id"
+      },
+      {
+        "label": "French",
+        "country_code": "fr"
+      },
+      {
+        "label": "Italian",
+        "country_code": "it"
+      },
+      {
+        "label": "Swedish",
+        "country_code": "se"
+      },
+      {
+        "label": "German",
+        "country_code": "de"
+      },
+      {
+        "label": "Polish",
+        "country_code": "pl"
+      },
+      {
+        "label": "Arabic",
+        "country_code": "sa"
+      },
+      {
+        "label": "Spanish",
+        "country_code": "es"
+      },
+      {
+        "label": "Korean",
+        "country_code": "kr"
+      },
+      {
+        "label": "Portuguese",
+        "country_code": "pt"
+      },
+      {
+        "label": "Vietnamese",
+        "country_code": "vn"
+      },
+      {
+        "label": "Thai Language",
+        "country_code": "th"
+      },
+      {
+        "label": "Filipino",
+        "country_code": "ph"
+      },
+      {
+        "label": "Dutch",
+        "country_code": "nl",
+        "flag_code": "py"
+      },
+      {
+        "label": "Czech",
+        "country_code": "cz"
+      },
+      {
+        "label": "Bengali",
+        "country_code": "bd"
+      },
+      {
+        "label": "Uzbek",
+        "country_code": "uz"
+      }
+    ],
+    "funding_methods": [
+      {
+        "label": "AstroPay",
+        "country_code": "gb"
+      },
+      {
+        "label": "Bank Wire",
+        "country_code": "my"
+      },
+      {
+        "label": "Bitcoin",
+        "country_code": "cn"
+      },
+      {
+        "label": "Credit card",
+        "country_code": "cn"
+      },
+      {
+        "label": "Skrill",
+        "country_code": "uy"
+      },
+      {
+        "label": "Rapid Transfer",
+        "country_code": "hu"
+      }
+    ],
+    "financial_instruments": [
+      "Futures",
+      "Forex",
+      "Shares",
+      "Indices",
+      "Bond",
+      "Oil/Energies"
+    ],
+    "prohibited_countries": [
+      "Iran",
+      "United States"
+    ],
+    "services": [
+      {
+        "label": "24 hour support",
+        "available": false
+      },
+      {
+        "label": "Trading API",
+        "available": false
+      },
+      {
+        "label": "Bonuses",
+        "available": false
+      },
+      {
+        "label": "Segregated Accounts",
+        "available": true
+      },
+      {
+        "label": "Cent accounts",
+        "available": false
+      },
+      {
+        "label": "Interest on margin",
+        "available": false
+      },
+      {
+        "label": "Islamic Accounts",
+        "available": true
+      },
+      {
+        "label": "Negative balance protection",
+        "available": true
+      },
+      {
+        "label": "Fixed spread",
+        "available": false
+      },
+      {
+        "label": "Canadian clients",
+        "available": false
+      },
+      {
+        "label": "Social trading",
+        "available": true
+      },
+      {
+        "label": "Variable spread",
+        "available": true
+      },
+      {
+        "label": "Japanese Clients",
+        "available": false
+      },
+      {
+        "label": "Regulatory deposit insurance",
+        "available": true
+      },
+      {
+        "label": "Non expiring demo",
+        "available": false
+      },
+      {
+        "label": "Trailing stops",
+        "available": true
+      }
+    ],
+    "account_types": {
+      "columns": [
+        "Trade.MT4",
+        "Zero.MT4",
+        "Trade.MT5",
+        "Zero.MT5"
+      ],
+      "rows": [
+        {
+          "label": "Commission",
+          "cells": [
+            {
+              "value": "—",
+              "col_span": 1
+            },
+            {
+              "value": "$3.00 Per Side Per Lot",
+              "col_span": 1
+            },
+            {
+              "value": "—",
+              "col_span": 1
+            },
+            {
+              "value": "$3.00 Per Side Per Lot",
+              "col_span": 1
+            }
+          ]
+        },
+        {
+          "label": "Maximum leverage",
+          "cells": [
+            {
+              "value": "1000:1",
+              "col_span": 4
+            }
+          ]
+        },
+        {
+          "label": "Mobile Platform",
+          "cells": [
+            {
+              "value": "MT4 Mobile, Admiral Markets App",
+              "col_span": 2
+            },
+            {
+              "value": "MT5 Mobile, Admiral Markets App",
+              "col_span": 2
+            }
+          ]
+        },
+        {
+          "label": "Trading platform",
+          "cells": [
+            {
+              "value": "MT4, WebTrader",
+              "col_span": 2
+            },
+            {
+              "value": "MT5, WebTrader",
+              "col_span": 2
+            }
+          ]
+        },
+        {
+          "label": "Spread Type",
+          "cells": [
+            {
+              "value": "Variable Spread",
+              "col_span": 4
+            }
+          ]
+        },
+        {
+          "label": "Minimum Deposit",
+          "cells": [
+            {
+              "value": "100",
+              "col_span": 4
+            }
+          ]
+        },
+        {
+          "label": "Minimum Trade Size",
+          "cells": [
+            {
+              "value": "0.01",
+              "col_span": 4
+            }
+          ]
+        },
+        {
+          "label": "Trailing Stops",
+          "cells": [
+            {
+              "col_span": 4,
+              "value": true
+            }
+          ]
+        },
+        {
+          "label": "Scalping Allowed",
+          "cells": [
+            {
+              "col_span": 4,
+              "value": true
+            }
+          ]
+        },
+        {
+          "label": "Hedging Allowed",
+          "cells": [
+            {
+              "col_span": 4,
+              "value": true
+            }
+          ]
+        },
+        {
+          "label": "Islamic Accounts",
+          "cells": [
+            {
+              "value": "—",
+              "col_span": 1
+            },
+            {
+              "value": "—",
+              "col_span": 1
+            },
+            {
+              "value": true,
+              "col_span": 1
+            },
+            {
+              "value": "—",
+              "col_span": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

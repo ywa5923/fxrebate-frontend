@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
-import { Check, Star, X } from "lucide-react";
+import { Check, X } from "lucide-react";
+import BrokerRating from "@/components/BrokerRating";
 import { cn } from "@/lib/utils";
 import { getBooleanValue, valueToText, type BrokerTableColumn } from "./reviews-table";
 
@@ -29,7 +30,10 @@ export default function BrokerTableCell({ value, config }: { value: unknown; con
   if (config.type === "image" && typeof value === "string") {
     return <Image src={value} alt="" width={34} height={34} unoptimized className="size-[34px] rounded-full object-cover" />;
   }
-  if (config.type === "rating") return <RatingCell value={value} />;
+  if (config.type === "rating") {
+    const rating = Number(value);
+    return Number.isFinite(rating) ? <BrokerRating value={rating} /> : <span>{valueToText(value)}</span>;
+  }
   if (config.type === "urls") {
     return <UrlsCell value={value} label={config.label} expandable={config.show_more_btn === true} />;
   }
@@ -95,33 +99,6 @@ function ExpandableContent({
         </button>
       )}
     </div>
-  );
-}
-
-function RatingCell({ value }: { value: unknown }) {
-  const rating = Number(value);
-  if (!Number.isFinite(rating)) return <span>{valueToText(value)}</span>;
-  const normalizedRating = Math.max(0, Math.min(5, rating));
-
-  return (
-    <span className="inline-flex flex-col gap-1 whitespace-nowrap">
-      <span className="inline-flex items-center gap-0.5" role="img" aria-label={`${rating} out of 5 stars`}>
-        {Array.from({ length: 5 }, (_, index) => {
-          const fillPercent = Math.max(0, Math.min(1, normalizedRating - index)) * 100;
-          return (
-            <span key={index} className="relative size-[15px] shrink-0" aria-hidden="true">
-              <Star className="absolute inset-0 size-[15px] fill-transparent stroke-[1.5] text-[#a3a7a5] dark:text-gray-600" />
-              {fillPercent > 0 && (
-                <span className="absolute inset-y-0 left-0 overflow-hidden" style={{ width: `${fillPercent}%` }}>
-                  <Star className="size-[15px] max-w-none fill-[#f3b73f] stroke-[1.5] text-[#f3b73f]" />
-                </span>
-              )}
-            </span>
-          );
-        })}
-      </span>
-      <span className="text-xs underline underline-offset-2">{rating.toFixed(1)}</span>
-    </span>
   );
 }
 

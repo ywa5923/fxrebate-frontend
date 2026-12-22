@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { useTranslation } from "@/providers/translations";
 
 import type { HighestRebateBroker, HighestRebateEntry } from "@/types";
-import { brokerRebateDetailHref } from "./data";
+import { brokerGeneralInfoHref, brokerRebateDetailHref } from "./data";
 
 type Props = {
   broker: HighestRebateBroker;
@@ -115,7 +115,8 @@ function CardViewLayout({
   brokerType: string;
 }) {
   const { t } = useTranslation();
-  const detailHref = brokerRebateDetailHref(locale, broker, brokerType);
+  const rebateHref = brokerRebateDetailHref(locale, broker, brokerType);
+  const detailHref = brokerGeneralInfoHref(locale, broker, brokerType);
   return (
     <article className="flex h-full flex-col gap-8 rounded-lg bg-[#f6f6f6] p-6 dark:bg-[#171f1c]">
       <BrokerIdentity broker={broker} />
@@ -123,7 +124,7 @@ function CardViewLayout({
       <RatesGrid rebates={broker.rebates} columns="card" />
       <div className="mt-auto flex items-center gap-2">
         <LocalizedLink
-          routeKey={detailHref}
+          routeKey={rebateHref}
           className="inline-flex h-10 flex-1 items-center justify-center rounded border border-[#0c110f] bg-[#0c110f] px-4 text-sm font-medium text-white hover:bg-[#0c110f]/90 dark:border-white dark:bg-white dark:text-[#0c110f] dark:hover:bg-gray-200"
         >
           {t("get_rebate")}
@@ -149,7 +150,8 @@ function ListViewLayout({
   brokerType: string;
 }) {
   const { t } = useTranslation();
-  const detailHref = brokerRebateDetailHref(locale, broker, brokerType);
+  const rebateHref = brokerRebateDetailHref(locale, broker, brokerType);
+  const detailHref = brokerGeneralInfoHref(locale, broker, brokerType);
   return (
     <article className="rounded-lg border border-[#eaeaea] bg-[#f6f6f6] p-4 md:p-5 dark:border-gray-800 dark:bg-[#171f1c]">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -165,7 +167,7 @@ function ListViewLayout({
             {t("view_details")}
           </LocalizedLink>
           <LocalizedLink
-            routeKey={detailHref}
+            routeKey={rebateHref}
             className="inline-flex h-8 items-center justify-center rounded bg-[#0c110f] px-3 text-sm font-medium text-white shadow-[0px_3px_4px_rgba(0,0,0,0.22)] hover:bg-[#0c110f]/90 dark:bg-white dark:text-[#0c110f] dark:hover:bg-gray-200"
           >
             {t("get_rebate")}
