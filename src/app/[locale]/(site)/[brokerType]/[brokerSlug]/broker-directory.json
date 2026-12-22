@@ -1,0 +1,18 @@
+{
+  "brokers": [
+    {
+      "slug": "admirals-admiral-markets",
+      "aliases": ["admirals", "admiral-markets"],
+      "trading_name": "Admirals (Admiral Markets)",
+      "logo": "/assets/brokers/admirals.png",
+      "website_url": "https://admirals.com/"
+    },
+    {
+      "slug": "4xc",
+      "aliases": ["4x-cube", "4xcube"],
+      "trading_name": "4XC",
+      "logo": "/assets/brokers/4xc.webp",
+      "website_url": "https://4xc.com/"
+    }
+  ]
+}

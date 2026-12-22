@@ -30,11 +30,5 @@ export function brokerGeneralInfoHref(
   broker: Pick<HighestRebateBroker, "broker_id" | "trading_name">,
   brokerType: string,
 ): string {
-  const qs = new URLSearchParams({
-    broker_type: brokerType,
-    broker_id: String(broker.broker_id),
-    broker_name: broker.trading_name,
-  });
-  return "/" + locale + "/forex-brokers/forex-rebates/" +
-    brokerRebateSlug(broker.trading_name) + "/details?" + qs;
+  return `/${locale}/${brokerType}/${brokerRebateSlug(broker.trading_name)}-${broker.broker_id}`;
 }
